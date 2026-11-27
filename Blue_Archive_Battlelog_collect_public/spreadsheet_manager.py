@@ -10,6 +10,7 @@ from battlelog_storage import SheetStore, google_credentials, google_client, rec
 from battlelog_safety import validate_season
 from battlelog_admin_store import public_settings
 from battlelog_characters import gojuon_key
+from battlelog_icons import status_icon_url
 
 _store = SheetStore(CACHE_DIR, CURRENT_SEASON, SEASON_LIST,
                     "BATTLELOG_SHEET_ID", "OUTPUT_SHEET_ID", client_factory=lambda: google_client(), settings_provider=public_settings)
@@ -178,6 +179,9 @@ def load_other_icon_cache():
     _other_icon_timestamp = time.time()
 
 def get_other_icon(key):
+    local_url = status_icon_url(key)
+    if local_url is not None:
+        return local_url
     if not _other_icon_cache or time.time() - _other_icon_timestamp > _CHAR_CACHE_LIFETIME:
         try:
             load_other_icon_cache()

@@ -696,6 +696,33 @@ class AdminWebTests(AdminFixture):
         self.assertIn("&lt;script&gt;",body)
         self.assertNotIn("<script>",body)
 
+    def test_character_and_notice_updates_preserve_local_status_icons(self):
+        import spreadsheet_manager as manager
+        from battlelog_icons import STATUS_ICON_FILES
+        self.login()
+        before = self.store.characters()[0]
+        record = {"勝敗": "Win", "勝敗_2": "Lose", "D1": before["name"], "日付": "2026-11-27 09:25:15"}
+        with patch.object(manager, "get_striker_list_from_sheet", return_value=[{"name": before["name"], "image": before["image"]}]), \
+             patch.object(manager, "get_special_list_from_sheet", return_value=[]), \
+             patch.object(manager, "get_output_sheet_cache", return_value=[record]), \
+             patch.object(manager, "_other_icon_cache", {key: "https://example.invalid/broken.png" for key in STATUS_ICON_FILES}), \
+             patch.object(manager, "load_other_icon_cache", side_effect=AssertionError("must not fetch fixed icons")), \
+             patch("battlelog_admin.refresh_characters"):
+            for action in ("notice", "character"):
+                with self.subTest(action=action):
+                    form = {"csrf": self.csrf, "revision": self.revision()}
+                    if action == "notice":
+                        form.update(date="2026-11-27", text="status icons check", published="1")
+                        response = self.post("/admin/notices/save", form)
+                    else:
+                        form.update(before, original=before["name"], range="750", cover="1", base_hash=character_hash(before))
+                        response = self.post("/admin/characters/save", form)
+                    self.assertEqual(response.status_code, 302)
+                    home = self.get("/")
+                    self.assertEqual(home.status_code, 200)
+                    self.assertIn('src="/static/icons/tate.png"', home.get_data(as_text=True))
+                    self.assertIn('src="/static/icons/lose.png"', home.get_data(as_text=True))
+
     def test_season_switch_publishes_notice_on_public_access_and_shows_history(self):
         self.login()
         self.store.prepare_season(self.revision(), "s12")

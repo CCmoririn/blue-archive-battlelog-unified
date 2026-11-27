@@ -409,6 +409,33 @@ class WebTests(IsolatedTest):
         super().setUp()
         self.client = self.module.app.test_client()
 
+    def test_status_icons_are_served_locally_when_the_icon_master_is_unavailable(self):
+        from battlelog_icons import STATUS_ICON_FILES
+        with patch.object(self.manager, "load_other_icon_cache", side_effect=AssertionError("must not fetch icons")), \
+             patch.object(self.manager, "_other_icon_cache", {key: "https://example.invalid/broken.png" for key in STATUS_ICON_FILES}), \
+             patch.object(self.manager, "_other_icon_timestamp", 0):
+            with self.module.app.test_request_context("/"):
+                urls = [self.manager.get_other_icon(key) for key in STATUS_ICON_FILES]
+            for url in urls:
+                self.assertTrue(url.startswith("/static/icons/"), url)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200, url)
+                self.assertEqual(response.mimetype, "image/png")
+                self.assertTrue(response.data.startswith(b"\x89PNG\r\n\x1a\n"))
+                response.close()
+
+    def test_search_result_status_icons_use_the_local_assets(self):
+        rows = [{"勝敗": "Win", "勝敗_2": "Lose", "日付": "2026-11-27 10:00:00", "ID": "1"}]
+        with patch.object(self.module, "search_battlelog_output_sheet", return_value=rows), \
+             patch.object(self.manager, "load_other_icon_cache", side_effect=AssertionError("must not fetch icons")):
+            response = self.client.post("/api/search", json={"side": "defense", "characters": ["ユウカ"] + [""] * 5, "season": "s9"})
+        self.assertEqual(response.status_code, 200)
+        result = response.json["results"][0]
+        self.assertEqual(result["winner_icon"], "/static/icons/ken.png")
+        self.assertEqual(result["loser_icon"], "/static/icons/tate.png")
+        self.assertEqual(result["winner_winlose_icon"], "/static/icons/win.png")
+        self.assertEqual(result["loser_winlose_icon"], "/static/icons/lose.png")
+
     def test_malformed_search_is_400_not_500(self):
         cases = [[], {}, {"side": "attack", "characters": ["x"], "ranges": []},
                  {"side": "defense", "characters": [""] * 6, "ranges": [1] * 4},
@@ -543,6 +570,11 @@ with patch('requests.sessions.Session.request',side_effect=AssertionError('netwo
         path=manage.LIMITED_PREFIX + '/upload'
         assert client.get(path).status_code == 401
         assert client.get(path,headers={'Authorization':'Bearer test-only-token'}).status_code == 200
+        icon=manage.LIMITED_PREFIX + '/static/icons/tate.png'
+        assert client.get(icon).status_code == 401
+        response=client.get(icon,headers={'Authorization':'Bearer test-only-token'})
+        assert response.status_code == 200 and response.mimetype == 'image/png'
+        response.close()
     else:
         assert 'Blue_Archive_Battlelog_collect.app_limited' not in __import__('sys').modules
     print('startup OK')

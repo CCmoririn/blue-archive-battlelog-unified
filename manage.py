@@ -26,7 +26,7 @@ if os.environ.get("ENABLE_LIMITED_APP", "0").lower() in ("1", "true", "yes"):
     if not access_token:
         raise RuntimeError("ENABLE_LIMITED_APP requires LIMITED_ACCESS_TOKEN")
     from Blue_Archive_Battlelog_collect.app_limited import limited as limited_blueprint
-    limited_app = Flask("limited")
+    limited_app = Flask("limited", static_folder=None)
     configure_app(limited_app)
     limited_app.register_blueprint(limited_blueprint, url_prefix="/")
 

@@ -66,3 +66,13 @@ debug_*.py
 
 # Fixed OCR comparison asset must be included in deployments.
 !assets/ocr/attack.png
+
+# Fixed status icons are public application assets.
+!Blue_Archive_Battlelog_collect_public/static/icons/ken.png
+!Blue_Archive_Battlelog_collect_public/static/icons/tate.png
+!Blue_Archive_Battlelog_collect_public/static/icons/win.png
+!Blue_Archive_Battlelog_collect_public/static/icons/lose.png
+!Blue_Archive_Battlelog_collect/static/icons/ken.png
+!Blue_Archive_Battlelog_collect/static/icons/tate.png
+!Blue_Archive_Battlelog_collect/static/icons/win.png
+!Blue_Archive_Battlelog_collect/static/icons/lose.png
