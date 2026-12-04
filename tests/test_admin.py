@@ -672,6 +672,55 @@ class AdminWebTests(AdminFixture):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(insert.call_args.kwargs["season"], "s11")
 
+    def test_repair_names_updates_only_the_matching_slot_and_refreshes_search(self):
+        import spreadsheet_manager as manager
+
+        self.login()
+        source = self.books["input"].worksheet("変換前_s11")
+        output = self.books["output"].worksheet("出力結果_s11")
+        for sheet, special_labels in ((source, ("SP1", "SP2", "SP1", "SP2")),
+                                      (output, ("ASP1", "ASP2", "DSP1", "DSP2"))):
+            headers = sheet.values[1]
+            headers[3:7], headers[12:16] = ["A1", "A2", "A3", "A4"], ["D1", "D2", "D3", "D4"]
+            headers[7:9], headers[16:18] = special_labels[:2], special_labels[2:]
+        self.books["master"].worksheet("SPECIAL").append_row(["ラナ", "https://example.com/rana.png"])
+        self.books["output"].worksheet("辞書").append_row(["ラナ"])
+        first_row = ["2026-12-03 02:06:19", "", "Win", "ヒナ", "", "", "", "ラナ",
+                     "", "", "", "Lose", "", "", "", "", "", "", "", "153", "7", "2"]
+        source.append_row(first_row)
+        existing = first_row.copy()
+        existing[0], existing[7] = "2026-12-03 2:06:19", "ヒナ"
+        output.append_row(existing)
+
+        def batch_update(updates, **kwargs):
+            self.assertEqual(updates, [{"range": "H3", "values": [["ラナ"]]}])
+            self.assertEqual(kwargs["value_input_option"], "RAW")
+            output.values[2][7] = updates[0]["values"][0][0]
+
+        form = {"csrf": self.csrf, "season": "s11", "original": "ラナ", "incorrect": "ヒナ", "replacement": "ラナ"}
+        route = "/admin/characters/repair"
+        with patch.object(output, "batch_update", side_effect=batch_update, create=True) as write, \
+             patch.object(manager._store, "client_factory", self.store.client_factory):
+            preview = self.post(route, form)
+            self.assertEqual(preview.status_code, 200)
+            body = preview.get_data(as_text=True)
+            self.assertIn("1戦・1枠", body)
+            self.assertIn("ASP1", body)
+            write.assert_not_called()
+            form["fingerprint"] = re.search(r'name="fingerprint" value="([^"]+)"', body)[1]
+            output.values[2][7] = "別の名前"
+            self.assertEqual(self.post(route, form).status_code, 400)
+            write.assert_not_called()
+            output.values[2][7] = "ヒナ"
+            self.assertEqual(self.post(route, form).status_code, 302)
+            write.assert_called_once()
+            cached = manager.get_output_sheet_cache("s11")[0]
+        self.assertEqual(cached["ASP1"], "ラナ")
+        self.assertEqual(cached["A1"], "ヒナ")
+        self.assertEqual(cached["GOOD"], "7")
+        self.assertEqual(cached["BAD"], "2")
+        self.assertEqual(source.values[2], first_row)
+
     def test_missing_settings_on_a_new_host_does_not_fall_back_to_the_wrong_season(self):
         with patch.object(self.store, "public", side_effect=ConnectionError()):
             self.assertEqual(self.get("/upload").status_code, 503)

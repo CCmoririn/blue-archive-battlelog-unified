@@ -1,0 +1,37 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<div class="page-heading"><h1>戦績のキャラ名を補正</h1><a href="{{ url_for('battlelog_admin.characters') }}">キャラ管理に戻る</a></div>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<section class="card">
+  <p>変換前と現在の出力が入力した名前に一致する枠を探します。正しい名前は先にキャラ管理で登録してください。</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label>シーズン<select name="season">{% for item in seasons %}<option value="{{ item.key }}"{% if item.key == season %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+    <label>変換前の文字列<input name="original" value="{{ fields.original }}" required maxlength="120"></label>
+    <label>現在の出力<input name="incorrect" value="{{ fields.incorrect }}" required maxlength="120"></label>
+    <label>正しいキャラ名<input name="replacement" value="{{ fields.replacement }}" required maxlength="120"></label>
+    <button class="primary">対象を確認</button>
+  </form>
+</section>
+{% if plan %}
+<section class="card">
+  <h2>{{ plan.battle_count }}戦・{{ plan.changes|length }}枠を「{{ plan.replacement }}」に補正</h2>
+  {% if plan.corrected %}<p>補正済みの枠が{{ plan.corrected }}件あります。</p>{% endif %}
+  {% if plan.skipped %}<p>現在の出力や戦績の対応を確認できなかった{{ plan.skipped }}枠は対象外です。</p>{% endif %}
+  {% if plan.changes %}
+  <div class="table-scroll"><table><thead><tr><th>戦績ID</th><th>編成枠</th><th>現在の出力</th></tr></thead><tbody>
+    {% for change in plan.changes %}<tr><td>{{ change.row_id }}</td><td>{{ change.slot }}</td><td>{{ change.old }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% if plan.changes or plan.corrected %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="season" value="{{ season }}">
+    <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
+    {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <button class="primary">{{ '補正して検索に反映' if plan.changes else '検索に再反映' }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

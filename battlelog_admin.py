@@ -12,6 +12,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from werkzeug.security import check_password_hash
 
 from battlelog_admin_store import Conflict, JST, character_hash, effective_settings, store
+from battlelog_name_repair import repair_names
 
 admin = Blueprint("battlelog_admin", __name__, url_prefix="/admin", template_folder="admin_templates",
                   static_folder="admin_static", static_url_path="/assets")
@@ -171,6 +172,34 @@ def characters():
     selected = next((c for c in chars if c["kind"] == request.args.get("kind") and c["name"] == request.args.get("name")), None)
     return render_template("admin/characters.html", chars=chars, selected=selected,
                            base_hash=character_hash(selected) if selected else "", **context())
+
+
+@admin.route("/characters/repair", methods=["GET", "POST"])
+def repair_character_names():
+    import spreadsheet_manager as manager
+
+    current, seasons = effective_settings(store.read()["state"])
+    season = request.form.get("season", current)
+    fields = {key: request.form.get(key, "") for key in ("original", "incorrect", "replacement")}
+    plan, error, status = None, None, 200
+    if request.method == "POST":
+        fingerprint = request.form.get("fingerprint")
+        try:
+            plan, refreshed = repair_names(manager._store, store, season, **fields, fingerprint=fingerprint)
+            if fingerprint is not None:
+                if refreshed:
+                    flash(f"{len(plan.changes)}枠を補正し、検索に反映しました。" if plan.changes
+                          else "補正済みの内容を検索に反映しました。", "success")
+                    return redirect(url_for("battlelog_admin.repair_character_names"))
+                error = "シートに保存しました。検索に反映できなかったため、対象を確認し直して再実行してください。"
+                plan, status = None, 503
+        except ValueError as exc:
+            error, status = str(exc), 400
+        except Exception:
+            log.exception("Character name correction failed")
+            error, status = "処理を完了できませんでした。対象を確認し直してください。", 503
+    return render_template("admin/repair_names.html", fields=fields, season=season, seasons=seasons,
+                           plan=plan, error=error), status
 
 
 @admin.post("/characters/save")
