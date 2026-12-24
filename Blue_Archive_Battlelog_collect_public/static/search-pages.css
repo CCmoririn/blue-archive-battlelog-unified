@@ -1,4 +1,37 @@
 #searchResultsSection { scroll-margin-top: 5rem; }
+
+/* Keep the result icon and all six characters on the same spacing grid. */
+#searchResults .result-row {
+  --team-gap: 7px;
+  column-gap: clamp(10px, 2vw, 28px);
+}
+#searchResults :is(.team-block, .side-main, .right-block, .char-row) {
+  column-gap: var(--team-gap);
+}
+#searchResults .char-row {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+#searchResults .char-img {
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (min-width: 901px) {
+  #searchResults .char-img { width: 39px; height: 39px; }
+}
+@media (max-width: 900px) {
+  #searchResults .result-row {
+    --team-gap: 3px;
+    row-gap: 3px;
+    padding-block: 10px;
+    justify-content: flex-start;
+  }
+  #searchResults .team-block { width: 100%; }
+  #searchResults .vs-col { margin: 0; flex: none; }
+  #searchResults .vs-mark { height: 18px; line-height: 18px; font-size: 15px; }
+  #searchResults .result-date { height: auto; line-height: 1.4; margin: 2px auto 0; }
+}
 .search-pages {
   display: flex;
   flex-wrap: wrap;
