@@ -420,8 +420,8 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   </div>
   <div class="tab-group">
     <div class="tab-btns">
-      <button class="tab-btn{% if not show_results or request.args.get('side') == 'attack' %} active{% endif %}" id="atkTab">攻撃側</button>
-      <button class="tab-btn{% if show_results and request.args.get('side') == 'defense' %} active{% endif %}" id="defTab">防衛側</button>
+      <button class="tab-btn{% if request.args.get('side') == 'attack' %} active{% endif %}" id="atkTab">攻撃側</button>
+      <button class="tab-btn{% if request.args.get('side') != 'attack' %} active{% endif %}" id="defTab">防衛側</button>
     </div>
     <button class="clear-all-btn" id="clearAllBtn" title="編成を全クリア">
       <span style="font-size:1.08em;">&#128465;</span> 全クリア
@@ -430,7 +430,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   <div style="background:#fff9fb;border-radius:14px;padding:24px 18px;margin-bottom:8px; border:1.5px solid #f7a7be;">
     <div style="font-weight:bold;color:#eb6b92; margin-bottom:6px;">編成</div>
     <form id="searchForm" method="get" action="{{ url_for('limited.search') }}">
-      <input type="hidden" name="side" id="sideInput" value="{{ request.args.get('side','attack') }}">
+      <input type="hidden" name="side" id="sideInput" value="{{ request.args.get('side','defense') }}">
       <input type="hidden" name="season" id="hiddenSeason" value="{{ request.args.get('season', CURRENT_SEASON) }}">
       <!-- ▼▼▼ 射程・遮蔽セレクトボックス＋キャラ選択枠 ▼▼▼ -->
 <div class="defense-row-wrap">
@@ -479,7 +479,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
           限定データだけ検索
         </label>
       </div>
-      <div style="font-size:.88em;color:#88405c">指定した条件で限定投稿を検索します。チェックだけで検索すると、選択したシーズンの限定投稿をすべて表示します。</div>
+      <div style="font-size:.88em;color:#88405c">選択中の側と検索条件に合う限定投稿だけを表示します。</div>
       <button type="submit" class="search-btn" id="searchBtn">この編成を検索</button>
     </form>
   </div>
@@ -609,8 +609,7 @@ const strikerList = {{ striker_list | tojson }};
 const specialList = {{ special_list | tojson }};
 const atkLabels = ["A1", "A2", "A3", "A4", "ASP1", "ASP2"];
 const defLabels = ["D1", "D2", "D3", "D4", "DSP1", "DSP2"];
-let sideChosen = ["attack", "defense"].includes(getParam("side"));
-let atkOrDef = getParam("side") === "defense" ? "防衛" : "攻撃";
+let atkOrDef = getParam("side") === "attack" ? "攻撃" : "防衛";
 let defenseTeam = [null, null, null, null, null, null];
 // 射程・遮蔽用状態（4枠分のみ）
 let ranges = ["", "", "", ""];
@@ -645,7 +644,6 @@ function renderConditionRow() {
           renderDefenseRow();
         }
         ranges[i] = this.value;
-        syncSearchSide();
       };
       div.appendChild(selR);
 
@@ -666,7 +664,6 @@ function renderConditionRow() {
           renderDefenseRow();
         }
         covers[i] = this.value;
-        syncSearchSide();
       };
       div.appendChild(selC);
     }
@@ -676,7 +673,6 @@ function renderConditionRow() {
 }
 
 function renderDefenseRow() {
-  syncSearchSide();
   const row = document.getElementById("defenseRow");
   row.innerHTML = "";
   defenseTeam.forEach((ch, idx) => {
@@ -731,21 +727,8 @@ window.removeChar = function(e, idx) {
   defenseTeam[idx] = null;
   renderDefenseRow();
 };
-function syncSearchSide() {
-  const unfiltered = document.getElementById("limitedOnlyCheckbox").checked &&
-    !sideChosen && !defenseTeam.some(Boolean) && !ranges.some(Boolean) && !covers.some(Boolean);
-  const sideInput = document.getElementById("sideInput");
-  sideInput.value = atkOrDef === "攻撃" ? "attack" : "defense";
-  sideInput.disabled = unfiltered;
-  document.getElementById("atkTab").classList.toggle("active", !unfiltered && atkOrDef === "攻撃");
-  document.getElementById("defTab").classList.toggle("active", !unfiltered && atkOrDef === "防衛");
-}
-document.getElementById("limitedOnlyCheckbox").addEventListener("change", syncSearchSide);
-
 document.getElementById("clearAllBtn").onclick = function(e) {
   e.preventDefault();
-  sideChosen = false;
-  atkOrDef = "攻撃";
   defenseTeam = [null, null, null, null, null, null];
   ranges = ["", "", "", ""];
   covers = ["", "", "", ""];
@@ -754,14 +737,16 @@ document.getElementById("clearAllBtn").onclick = function(e) {
 };
 
 document.getElementById("atkTab").onclick = () => {
-  sideChosen = true;
   atkOrDef = "攻撃";
+  document.getElementById("atkTab").classList.add("active");
+  document.getElementById("defTab").classList.remove("active");
   renderDefenseRow();
   renderConditionRow();
 };
 document.getElementById("defTab").onclick = () => {
-  sideChosen = true;
   atkOrDef = "防衛";
+  document.getElementById("defTab").classList.add("active");
+  document.getElementById("atkTab").classList.remove("active");
   renderDefenseRow();
   renderConditionRow();
 };
@@ -771,7 +756,7 @@ document.getElementById("searchForm").onsubmit = function() {
   for (let i = 0; i < 6; i++) {
     document.getElementById("c" + (i+1)).value = defenseTeam[i] ? defenseTeam[i].name : "";
   }
-  syncSearchSide();
+  document.getElementById("sideInput").value = (atkOrDef === "攻撃" ? "attack" : "defense");
   for (let i = 0; i < 4; i++) {
     if (!document.getElementById(`r${i+1}`)) {
       const inp = document.createElement('input');
@@ -794,7 +779,7 @@ document.getElementById("searchForm").onsubmit = function() {
 
 function initFromParams() {
   const params = new URLSearchParams(window.location.search);
-  atkOrDef = params.get("side") === "defense" ? "防衛" : "攻撃";
+  atkOrDef = params.get("side") === "attack" ? "攻撃" : "防衛";
   let charParams = [];
   for (let i = 1; i <= 6; i++) {
     charParams.push(params.get("c" + i) || "");
@@ -816,6 +801,8 @@ window.onload = () => {
   initFromParams();
   renderConditionRow();
   renderDefenseRow();
+  document.getElementById("atkTab").classList.toggle("active", atkOrDef === "攻撃");
+  document.getElementById("defTab").classList.toggle("active", atkOrDef === "防衛");
   // シーズンプルダウン値をGETパラメータまたはCURRENT_SEASONで初期化
   const seasonValue = getParam('season') || "{{ CURRENT_SEASON }}";
   document.getElementById('seasonSelect').value = seasonValue;
@@ -906,7 +893,7 @@ document.getElementById("modalClear").onclick = () => {
 
 // 限定投稿は編成の指定なしでも一覧できる。
 async function doSearchFromParams() {
-  const side = getParam("side") || undefined;
+  const side = getParam("side") === "attack" ? "attack" : "defense";
   const charNames = [];
   const apiRanges = [];
   const apiCovers = [];

@@ -135,34 +135,21 @@ vm.runInContext(html.match(/function escapeHtml\(value\) \{[\s\S]*?\n\}/)[0], sa
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
-// Only an untouched side and an empty lineup qualify as "all limited posts".
-{
-    const template = fs.readFileSync(path.join(__dirname, '../Blue_Archive_Battlelog_collect/templates/db.html'), 'utf8');
-    const elements = {};
-    const getElementById = id => elements[id] ??= {
-        addEventListener(_, fn) { this.onchange = fn; },
-        classList: {toggle(_, value) { this.active = value; }}
-    };
-    const ctx = {document:{getElementById}, getParam: () => null, renderConditionRow() {}};
-    vm.runInNewContext(template.slice(template.indexOf('let sideChosen'), template.indexOf('let currSlot')) +
-        'function renderDefenseRow(){syncSearchSide()}' +
-        template.slice(template.indexOf('function syncSearchSide'), template.indexOf('function initFromParams')), ctx);
-    const filter = elements.limitedOnlyCheckbox;
-    filter.checked = true;
-    filter.onchange();
-    assert.equal(elements.sideInput.disabled, true);
-    for (const [id, side] of [['atkTab','attack'], ['defTab','defense']]) {
-        elements[id].onclick();
-        elements.searchForm.onsubmit();
-        assert.equal(elements.sideInput.disabled, false);
-        assert.equal(elements.sideInput.value, side);
-        assert.equal(elements[id].classList.active, true);
-    }
-    for (const condition of ['ranges[0]="350"', 'covers[0]="0"', 'defenseTeam[0]={name:"A"}']) {
-        elements.clearAllBtn.onclick({preventDefault() {}});
-        assert.equal(elements.sideInput.disabled, true);
-        vm.runInNewContext(condition, ctx);
-        elements.searchForm.onsubmit();
-        assert.equal(elements.sideInput.disabled, false);
+// The same tab must be active on a fresh visit, reload and explicit attack link.
+for (const dir of ['Blue_Archive_Battlelog_collect','Blue_Archive_Battlelog_collect_public']) {
+    const template = fs.readFileSync(path.join(__dirname, '..', dir, 'templates/db.html'), 'utf8');
+    assert.ok(!template.includes('bothTab'));
+    assert.ok(template.includes("request.args.get('side','defense')"));
+    for (const value of [null, 'defense', 'attack']) {
+        const expected = value === 'attack' ? 'attack' : 'defense';
+        const ctx = {getParam: () => value, params: {get: () => value}};
+        const assignments = template.split('\n').filter(line => /(?:let )?atkOrDef = (?:getParam|params.get)\("side"\)|const side = getParam\("side"\)/.test(line));
+        assert.equal(assignments.length, 3);
+        for (const line of assignments) {
+            vm.runInNewContext(line, ctx);
+            if (line.includes('atkOrDef')) {
+                assert.equal(vm.runInNewContext('atkOrDef', ctx), expected === 'attack' ? '攻撃' : '防衛');
+            } else assert.equal(vm.runInNewContext('side', ctx), expected);
+        }
     }
 }

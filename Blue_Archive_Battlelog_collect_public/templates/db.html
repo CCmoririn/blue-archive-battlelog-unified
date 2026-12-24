@@ -108,8 +108,8 @@
   </div>
   <div class="tab-group">
     <div class="tab-btns">
-      <button class="tab-btn{% if not show_results or request.args.get('side') == 'attack' %} active{% endif %}" id="atkTab">攻撃側</button>
-      <button class="tab-btn{% if show_results and request.args.get('side') == 'defense' %} active{% endif %}" id="defTab">防衛側</button>
+      <button class="tab-btn{% if request.args.get('side') == 'attack' %} active{% endif %}" id="atkTab">攻撃側</button>
+      <button class="tab-btn{% if request.args.get('side') != 'attack' %} active{% endif %}" id="defTab">防衛側</button>
     </div>
     <button class="clear-all-btn" id="clearAllBtn" title="編成を全クリア">
       <span style="font-size:1.08em;">&#128465;</span> 全クリア
@@ -118,7 +118,7 @@
   <div style="background:#f6f9fb;border-radius:14px;padding:24px 18px;margin-bottom:8px; border:1.5px solid #d7e5f3;">
     <div style="font-weight:bold;color:#338eda; margin-bottom:6px;">編成</div>
     <form id="searchForm" method="get" action="/search">
-      <input type="hidden" name="side" id="sideInput" value="{{ request.args.get('side','attack') }}">
+      <input type="hidden" name="side" id="sideInput" value="{{ request.args.get('side','defense') }}">
       <input type="hidden" name="season" id="hiddenSeason" value="{{ request.args.get('season', CURRENT_SEASON) }}">
 
       <!-- ▼▼▼ 射程・遮蔽セレクトボックス＋キャラ選択枠 ▼▼▼ -->
@@ -342,7 +342,7 @@ const strikerList = {{ striker_list | tojson }};
 const specialList = {{ special_list | tojson }};
 const atkLabels = ["A1", "A2", "A3", "A4", "ASP1", "ASP2"];
 const defLabels = ["D1", "D2", "D3", "D4", "DSP1", "DSP2"];
-let atkOrDef = getParam("side") === "defense" ? "防衛" : "攻撃";
+let atkOrDef = getParam("side") === "attack" ? "攻撃" : "防衛";
 let defenseTeam = [null, null, null, null, null, null];
 let conditionRows = [
   {range: "", cover: ""}, {range: "", cover: ""}, {range: "", cover: ""}, {range: "", cover: ""}
@@ -519,7 +519,7 @@ document.getElementById("searchForm").onsubmit = function(e) {
 
 function initFromParams() {
   const params = new URLSearchParams(window.location.search);
-  atkOrDef = params.get("side") === "defense" ? "防衛" : "攻撃";
+  atkOrDef = params.get("side") === "attack" ? "攻撃" : "防衛";
   let charParams = [];
   for (let i = 1; i <= 6; i++) {
     charParams.push(params.get("c" + i) || "");
@@ -648,7 +648,7 @@ document.getElementById("modalClear").onclick = () => {
 
 // ▼ 条件・キャラ両方空なら検索なし、片方でも指定あればAPI検索
 async function doSearchFromParams() {
-  const side = getParam("side") === "defense" ? "defense" : "attack";
+  const side = getParam("side") === "attack" ? "attack" : "defense";
   const charNames = [];
   const ranges = [];
   const covers = [];

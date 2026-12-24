@@ -73,11 +73,10 @@ def parse_date(row):
         return datetime.min
 
 
-def search_page(rows, data, *, both_sides=False):
+def search_page(rows, data):
     """Apply result eligibility before counting. Older clients omit page."""
     outcome = "勝敗_2" if data["side"] == "attack" else "勝敗"
-    outcomes = ("勝敗", "勝敗_2") if both_sides else (outcome,)
-    rows = [r for r in rows if any(r.get(key) == "Win" for key in outcomes)
+    rows = [r for r in rows if r.get(outcome) == "Win"
             and (not data.get("only_limited") or r.get("source") == "限定")]
     rows.sort(key=parse_date, reverse=True)
     if "page" not in data:
