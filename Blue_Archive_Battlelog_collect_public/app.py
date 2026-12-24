@@ -121,7 +121,7 @@ def search():
 @app.route("/api/search", methods=["POST"])
 def api_search():
     try:
-        from datetime import datetime
+        from battlelog_storage import search_page
 
         data = request.get_json(silent=True)
         season, characters, ranges, covers = validate_search(data, season_list(), current_season())
@@ -137,14 +137,7 @@ def api_search():
             covers=covers,
         )
 
-        def parse_date(row):
-            try:
-                return datetime.strptime(row.get("日付", ""), "%Y-%m-%d %H:%M:%S")
-            except Exception:
-                return datetime.min
-
-        matched_rows = sorted(matched_rows, key=parse_date, reverse=True)
-
+        matched_rows, pagination = search_page(matched_rows, data)
         response = []
         win_icon = get_other_icon("勝ち")
         lose_icon = get_other_icon("負け")
@@ -152,16 +145,12 @@ def api_search():
         defense_icon = get_other_icon("防衛側")
 
         for row in matched_rows:
-            if only_limited and row.get("source") != "限定":
-                continue
 
             row_id = row.get("ID") or row.get("row_id") or ""
             good_count = nonnegative_int(row.get("GOOD"))
             bad_count = nonnegative_int(row.get("BAD"))
 
             if side == "attack":
-                if row.get("勝敗_2", "") != "Win":
-                    continue
                 response.append({
                     "source": row.get("source", ""),
                     "winner_type": "defense",
@@ -194,8 +183,6 @@ def api_search():
                     "bad_count": bad_count,
                 })
             else:
-                if row.get("勝敗", "") != "Win":
-                    continue
                 response.append({
                     "source": row.get("source", ""),
                     "winner_type": "attack",
@@ -227,7 +214,7 @@ def api_search():
                     "good_count": good_count,
                     "bad_count": bad_count,
                 })
-        return jsonify({"results": response})
+        return jsonify({"results": response, **pagination})
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:

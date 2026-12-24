@@ -1,0 +1,31 @@
+#searchResultsSection { scroll-margin-top: 5rem; }
+.search-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 8px);
+  margin: 16px 0;
+  color: var(--page-accent, #216fa9);
+  font-size: clamp(13px, 3.5vw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+.search-pages a {
+  display: grid;
+  place-items: center;
+  min-width: clamp(30px, 8vw, 40px);
+  min-height: 40px;
+  padding: 0 .35em;
+  color: inherit;
+  border: 1px solid var(--page-border, #acd6f2);
+  border-radius: 9px;
+  text-decoration: none;
+  background: white;
+}
+.search-pages a:hover { background: var(--page-tint, #edf7ff); }
+.search-pages a[aria-current] {
+  color: white;
+  background: var(--page-accent, #216fa9);
+  border-color: transparent;
+  font-weight: 700;
+}

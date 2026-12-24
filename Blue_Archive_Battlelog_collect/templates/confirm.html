@@ -16,7 +16,7 @@
   <style>
     /* --- CSS部分（省略可なら教えてね） --- */
     body {
-      background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%);
+      background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%);
       min-height: 100vh;
       font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif;
       margin: 0;
@@ -27,17 +27,17 @@
       margin: 44px auto 32px auto;
       background: #fff;
       border-radius: 20px;
-      box-shadow: 0 8px 32px rgba(80,150,230,0.09);
+      box-shadow: 0 8px 32px rgba(108,38,69,0.09);
       padding: 38px 26px 28px 26px;
     }
     .edit-title {
       font-size: 2.0em;
       font-weight: 900;
-      color: #338eda;
+      color: #c33569;
       letter-spacing: 0.06em;
       text-align: center;
       margin-bottom: 18px;
-      text-shadow: 0 1px 8px #fafd, 0 1px 0 #c8e6fa;
+      text-shadow: 0 1px 8px #fafd, 0 1px 0 #f5bfd1;
     }
     .edit-table {
       width: 100%;
@@ -50,7 +50,7 @@
     .edit-table th {
       width: 33%;
       background: none;
-      color: #338eda;
+      color: #c33569;
       font-weight: bold;
       vertical-align: middle;
       font-size: 1.05em;
@@ -64,27 +64,27 @@
     }
     .edit-table input {
       width: 100%;
-      background: #f6fbff;
+      background: #fff9fb;
       border-radius: 8px;
-      border: 1.2px solid #ddeafd;
+      border: 1.2px solid #fce7ef;
       font-size: 1.08em;
       padding: 7px 10px;
-      box-shadow: 0 1px 4px #338eda14;
+      box-shadow: 0 1px 4px #c3356914;
     }
     .edit-btn {
-      background: linear-gradient(90deg, #5ad5e9, #3c8fd8 90%);
+      background: linear-gradient(90deg, #e76492, #c33569 90%);
       color: #fff;
       border: none;
       border-radius: 12px;
       padding: 13px 46px;
       font-size: 1.18em;
       font-weight: bold;
-      box-shadow: 0 2px 12px #83cbf822;
+      box-shadow: 0 2px 12px #ea92ae22;
       transition: background .16s;
       min-width: 180px;
     }
     .edit-btn:hover {
-      background: #3499e5;
+      background: #c33569;
     }
     .preview-box {
       text-align: center;
@@ -93,7 +93,7 @@
     .preview-box img {
       max-width: 98%;
       border-radius: 10px;
-      box-shadow: 0 2px 12px rgba(80,150,230,0.10);
+      box-shadow: 0 2px 12px rgba(108,38,69,0.10);
       margin-bottom: 8px;
     }
     .preview-caption {
@@ -102,15 +102,15 @@
       margin-bottom: 2px;
     }
     .info-panel {
-      background: #f7fcff;
-      border: 2px solid #bfe2ff;
+      background: #fff9fb;
+      border: 2px solid #f5bfd1;
       border-radius: 15px;
-      box-shadow: 0 2px 12px #d7ebfa36;
+      box-shadow: 0 2px 12px #fce7ef36;
       max-width: 650px;
       margin: 34px auto 0 auto;
       padding: 22px 18px 15px 18px;
       font-size: 1.07em;
-      color: #236396;
+      color: #a62e5d;
       text-align: left;
     }
     @media (max-width: 800px) {
@@ -131,7 +131,7 @@
       position: absolute;
       top: 0; left: 0;
       width: 100vw; height: 100vh;
-      background: rgba(80, 120, 180, 0.15);
+      background: rgba(108,38,69, 0.15);
       backdrop-filter: blur(2px);
     }
     .loading-content {
@@ -146,7 +146,7 @@
     .loading-message {
       font-size: 1.32em;
       font-weight: bold;
-      color: #1976d2;
+      color: #c33569;
       margin-bottom: 22px;
       letter-spacing: 0.07em;
       text-shadow: 0 2px 8px #fff9;
@@ -171,7 +171,7 @@
       stroke-dashoffset: 0;
       stroke-linecap: round;
       animation: dash 1.2s ease-in-out infinite;
-      stroke: #1976d2;
+      stroke: #c33569;
       stroke-width: 6;
       fill: none;
     }
@@ -190,6 +190,7 @@
       padding: 18px 4px 16px 4px;
     }
   </style>
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 </head>
 <body>
   <div class="main-card">

@@ -10,17 +10,17 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     body {
-      background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%);
+      background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%);
       min-height: 100vh;
       font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif;
       margin: 0;
       padding-top: 70px;
     }
-    /* ▼▼▼ 限定ピンクはヘッダー・サイドバーのみ ▼▼▼ */
+    /* ▼▼▼ 限定ピンクはヘッダー・サイドバー ▼▼▼ */
     .navbar-custom {
       position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
       background: #eb6b92;
-      box-shadow: 0 2px 10px #acd8fa20;
+      box-shadow: 0 2px 10px #f5bfd120;
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 34px 0 16px; min-height: 62px;
     }
@@ -39,7 +39,7 @@
       text-decoration: none;
       margin-left: 10px;
       transition: background .16s, color .13s, border-color .16s;
-      box-shadow: 0 1px 6px #338eda10;
+      box-shadow: 0 1px 6px #c3356910;
     }
     .nav-btn:hover {
       background: #f170a7;
@@ -48,10 +48,10 @@
     }
     .hamburger { display: none; flex-direction: column; justify-content: center; align-items: center; width: 42px; height: 42px; background: none; border: none; cursor: pointer; margin-left: 18px; z-index: 120;}
     .hamburger span { width: 28px; height: 4px; margin: 3px 0; background: #fff; border-radius: 2px; display: block; transition: all .2s;}
-    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(30,60,90,0.18); z-index: 101;}
-    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #338eda1a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
+    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(108,38,69,0.18); z-index: 101;}
+    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #c335691a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
     .sidebar.active { right: 0; }
-    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #eef2f7; font-weight: bold; display: block; transition: color .13s;}
+    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #fff3f7; font-weight: bold; display: block; transition: color .13s;}
     .sidebar-link:last-child { border-bottom: none; }
     .sidebar-link:hover { color: #eb6b92; }
     .close-btn { background: none; border: none; font-size: 2em; color: #888; position: absolute; top: 10px; right: 18px; cursor: pointer; }
@@ -61,56 +61,56 @@
       .navbar-custom { padding: 0 11px 0 7px; }
       .logo-text { font-size: 1.48em; }
     }
-    /* ▼▼▼ ここから下は一般版と同じ（青系・装飾） ▼▼▼ */
+    /* ▼▼▼ ここから下は一般版と同じ ▼▼▼ */
     .main-card {
       max-width: 520px;
       margin: 40px auto 24px auto;
       background: #fff;
       border-radius: 20px;
-      box-shadow: 0 6px 28px #a7d7f225, 0 1px 0 #f8fbff;
+      box-shadow: 0 6px 28px #f5bfd125, 0 1px 0 #fff9fb;
       padding: 38px 24px 24px 24px;
     }
     .upload-title {
       font-size: 2.0em;
       font-weight: 900;
-      color: #338eda;
+      color: #c33569;
       letter-spacing: 0.06em;
       text-align: center;
       margin-bottom: 10px;
-      text-shadow: 0 1px 8px #fafd, 0 1px 0 #c8e6fa;
+      text-shadow: 0 1px 8px #fafd, 0 1px 0 #f5bfd1;
     }
     .desc-msg {
-      color: #5580a5;
+      color: #89536a;
       font-size: 1.08em;
       text-align: center;
       margin-bottom: 22px;
     }
     .form-label {
       font-weight: bold;
-      color: #338eda;
+      color: #c33569;
     }
     .btn-upload {
-      background: linear-gradient(90deg, #5ad5e9, #3c8fd8 90%);
+      background: linear-gradient(90deg, #e76492, #c33569 90%);
       color: #fff;
       border: none;
       border-radius: 12px;
       padding: 12px 44px;
       font-size: 1.22em;
       font-weight: bold;
-      box-shadow: 0 2px 12px #83cbf822;
+      box-shadow: 0 2px 12px #ea92ae22;
       margin-top: 4px;
       margin-bottom: 4px;
       transition: background .16s;
     }
     .btn-upload:hover {
-      background: #3499e5;
+      background: #c33569;
     }
     #preview-section {
       margin-top: 28px;
       text-align: center;
     }
     .preview-title {
-      color: #5580a5;
+      color: #89536a;
       font-size: 1.08em;
       font-weight: bold;
       margin-bottom: 18px;
@@ -118,22 +118,22 @@
       letter-spacing: 0.01em;
     }
     #preview-section img {
-      border: 2px solid #d6eaff;
+      border: 2px solid #f5bfd1;
       border-radius: 9px;
       max-width: 98%;
       margin-bottom: 2px;
     }
     /* --- info-panel案内枠 --- */
     .info-panel {
-      background: #f7fcff;
-      border: 2px solid #bfe2ff;
+      background: #fff9fb;
+      border: 2px solid #f5bfd1;
       border-radius: 15px;
-      box-shadow: 0 2px 12px #d7ebfa36;
+      box-shadow: 0 2px 12px #fce7ef36;
       max-width: 600px;
       margin: 32px auto 0 auto;
       padding: 22px 18px 15px 18px;
       font-size: 1.07em;
-      color: #236396;
+      color: #a62e5d;
       text-align: left;
     }
     @media (max-width: 700px) {
@@ -154,7 +154,7 @@
       position: absolute;
       top: 0; left: 0;
       width: 100vw; height: 100vh;
-      background: rgba(80, 120, 180, 0.16);
+      background: rgba(108,38,69, 0.16);
       backdrop-filter: blur(2px);
     }
     .loading-content {
@@ -169,7 +169,7 @@
     .loading-message {
       font-size: 1.34em;
       font-weight: bold;
-      color: #2276c9;
+      color: #a62e5d;
       margin-bottom: 22px;
       letter-spacing: 0.07em;
       text-shadow: 0 2px 8px #fff9;
@@ -229,7 +229,8 @@
 }
 
 
-  </style></head>
+  </style><link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
+</head>
 <body>
   <!-- ▼▼ 共通ナビゲーション・ヘッダー・サイドバー ▼▼ -->
   <header>
@@ -291,7 +292,7 @@
       <div id="loading-message" class="loading-message">読み取り中...</div>
       <div class="loading-spinner spinner-material">
         <svg class="circular" width="64" height="64" viewBox="25 25 50 50">
-          <circle class="path" cx="50" cy="50" r="20" fill="none" stroke="#1976d2" stroke-width="6" />
+          <circle class="path" cx="50" cy="50" r="20" fill="none" stroke="#c33569" stroke-width="6" />
         </svg>
       </div>
     </div>

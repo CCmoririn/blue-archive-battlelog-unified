@@ -41,7 +41,9 @@
 <link rel="stylesheet" href="/static/style_db.css">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
 
- </head>
+ <link rel="stylesheet" href="/static/search-pages.css">
+<script defer src="/static/search-pages.js"></script>
+</head>
 <body>
 
 
@@ -670,11 +672,12 @@ async function doSearchFromParams() {
     const res = await fetch("/api/search", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({side, characters: charNames, ranges, covers, season})
+      body: JSON.stringify({side, characters: charNames, ranges, covers, season, page: requestedPage()})
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "検索できませんでした。しばらくしてからお試しください。");
     showSearchResults(data.results || [], season);
+    showPageLinks(data);
   } catch (error) {
     document.getElementById("searchResults").textContent = error.message || "検索できませんでした。しばらくしてからお試しください。";
   }
@@ -696,7 +699,7 @@ function showSearchResults(results, season) {
   }
 
   const isMobile = window.matchMedia('(max-width: 900px)').matches;
-  results.forEach((res, resultIndex) => {
+  const markup = results.map((res, resultIndex) => {
     const rawId = String(res.row_id || res.ID || res.id || "");
     const row_id = /^\d+$/.test(rawId) ? rawId : "";
     const good_count = parseInt(res.good_count ?? res.GOOD ?? 0);
@@ -727,7 +730,7 @@ function showSearchResults(results, season) {
     // ▼ 行にdata属性（ソート用）
     if (isMobile) {
       // スマホは従来通り右下にvoteSection（必要ならここも調整可能）
-      container.innerHTML += `
+      return `
         <div class="result-row" data-order="${resultIndex}" data-row-id="${row_id}" data-good="${good_count}" data-bad="${bad_count}">
           <div class="team-block">
             ${winnerSideIcon}${winnerWinloseIcon}
@@ -746,7 +749,7 @@ function showSearchResults(results, season) {
       `;
     } else {
       // PCは「左編成の下」にvoteSection、「右下」にdateTag
-      container.innerHTML += `
+      return `
         <div class="result-row" data-order="${resultIndex}" data-row-id="${row_id}" data-good="${good_count}" data-bad="${bad_count}">
           <div class="side-col left-col">
             <div class="side-main">
@@ -772,6 +775,7 @@ function showSearchResults(results, season) {
       `;
     }
   });
+  container.innerHTML = markup.join("");
 
   // ▼ 投票UIとソート機能の初期化
   if (window.renderVoteButtons) renderVoteButtons();
@@ -779,10 +783,10 @@ function showSearchResults(results, season) {
   if (window.setupSortHandlers) setupSortHandlers();
 }
 
+const resultCharacters = new Map([...strikerList, ...specialList].map(c => [c.name, c]));
 function charImageTag(name) {
   if (!name) return `<span style="width:39px;height:39px;display:inline-block;"></span>`;
-  let all = strikerList.concat(specialList);
-  let found = all.find(c => c.name === name);
+  const found = resultCharacters.get(name);
   if (found && found.image) {
     return `<img class="char-img" src="${escapeHtml(found.image)}" alt="${escapeHtml(name)}">`;
   } else {

@@ -10,7 +10,7 @@
   <style>
     /* --- CSS部分はそのまま（省略可なら指示してね） --- */
     body {
-      background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%);
+      background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%);
       min-height: 100vh;
       font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif;
       margin: 0;
@@ -19,7 +19,7 @@
     .navbar-custom {
       position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
       background: #eb6b92;
-      box-shadow: 0 2px 10px #acd8fa20;
+      box-shadow: 0 2px 10px #f5bfd120;
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 34px 0 16px; min-height: 62px;
     }
@@ -38,7 +38,7 @@
       text-decoration: none;
       margin-left: 10px;
       transition: background .16s, color .13s, border-color .16s;
-      box-shadow: 0 1px 6px #338eda10;
+      box-shadow: 0 1px 6px #c3356910;
     }
     .nav-btn:hover {
       background: #f170a7;
@@ -47,10 +47,10 @@
     }
     .hamburger { display: none; flex-direction: column; justify-content: center; align-items: center; width: 42px; height: 42px; background: none; border: none; cursor: pointer; margin-left: 18px; z-index: 120;}
     .hamburger span { width: 28px; height: 4px; margin: 3px 0; background: #fff; border-radius: 2px; display: block; transition: all .2s;}
-    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(30,60,90,0.18); z-index: 101;}
-    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #338eda1a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
+    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(108,38,69,0.18); z-index: 101;}
+    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #c335691a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
     .sidebar.active { right: 0; }
-    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #eef2f7; font-weight: bold; display: block; transition: color .13s;}
+    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #fff3f7; font-weight: bold; display: block; transition: color .13s;}
     .sidebar-link:last-child { border-bottom: none; }
     .sidebar-link:hover { color: #eb6b92; }
     .close-btn { background: none; border: none; font-size: 2em; color: #888; position: absolute; top: 10px; right: 18px; cursor: pointer; }
@@ -65,19 +65,19 @@
       margin: 80px auto 40px auto;
       background: #fff;
       border-radius: 20px;
-      box-shadow: 0 6px 28px #a7d7f225, 0 1px 0 #f8fbff;
+      box-shadow: 0 6px 28px #f5bfd125, 0 1px 0 #fff9fb;
       padding: 44px 26px 32px 26px;
       text-align: center;
     }
     .complete-title {
       font-size: 2.0em;
       font-weight: 900;
-      color: #338eda;
+      color: #c33569;
       letter-spacing: 0.06em;
       text-align: center;
       margin-bottom: 20px;
       line-height: 1.3;
-      text-shadow: 0 1px 8px #fafd, 0 1px 0 #c8e6fa;
+      text-shadow: 0 1px 8px #fafd, 0 1px 0 #f5bfd1;
     }
     .btn-row {
       display: flex;
@@ -88,14 +88,14 @@
       flex-wrap: wrap;
     }
     .btn-blue {
-      background: linear-gradient(90deg, #5ad5e9, #3c8fd8 90%);
+      background: linear-gradient(90deg, #e76492, #c33569 90%);
       color: #fff !important;
       border: none;
       border-radius: 12px;
       padding: 13px 38px;
       font-size: 1.13em;
       font-weight: bold;
-      box-shadow: 0 2px 12px #83cbf822;
+      box-shadow: 0 2px 12px #ea92ae22;
       margin: 0 7px 8px 7px;
       transition: background .16s;
       display: inline-block;
@@ -103,14 +103,14 @@
       text-align: center;
     }
     .btn-blue:hover {
-      background: #3499e5;
+      background: #c33569;
       color: #fff !important;
       text-decoration: none;
     }
     .btn-outline {
       background: #fff;
-      color: #338eda !important;
-      border: 2px solid #b9e3f8;
+      color: #c33569 !important;
+      border: 2px solid #f5bfd1;
       border-radius: 12px;
       padding: 13px 38px;
       font-size: 1.13em;
@@ -122,9 +122,9 @@
       text-align: center;
     }
     .btn-outline:hover {
-      background: #e8f5ff;
-      color: #2277bb !important;
-      border-color: #65c5f6;
+      background: #fce7ef;
+      color: #a62e5d !important;
+      border-color: #e76492;
       text-decoration: none;
     }
     @media (max-width: 600px) {
@@ -146,6 +146,7 @@
       }
     }
   </style>
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 </head>
 <body>
   <!-- ▼▼ 共通ナビゲーション・ヘッダー・サイドバー ▼▼ -->

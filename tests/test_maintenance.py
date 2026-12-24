@@ -436,6 +436,23 @@ class WebTests(IsolatedTest):
         self.assertEqual(result["winner_winlose_icon"], "/static/icons/win.png")
         self.assertEqual(result["loser_winlose_icon"], "/static/icons/lose.png")
 
+    def test_search_paginates_eligible_rows_in_date_order(self):
+        rows = [{"勝敗": "Win", "ID": str(i), "日付": f"2026-11-02 10:{i // 60:02}:{i % 60:02}"}
+                for i in range(61)]
+        rows.append({"勝敗": "Lose", "ID": "other", "日付": "2026-11-03 10:00:00"})
+        query = {"side": "defense", "characters": ["ユウカ"] + [""] * 5, "season": "s9"}
+        with patch.object(self.module, "search_battlelog_output_sheet", return_value=rows):
+            ids = []
+            for page, size in ((1, 30), (2, 30), (3, 1)):
+                data = self.client.post("/api/search", json=dict(query, page=page)).json
+                self.assertEqual((data["page"], data["pages"], data["total"]), (page, 3, 61))
+                self.assertEqual(len(data["results"]), size)
+                ids.extend(int(row["row_id"]) for row in data["results"])
+            self.assertEqual(ids, list(reversed(range(61))))
+            self.assertEqual(self.client.post("/api/search", json=dict(query, page=99)).json["page"], 3)
+            self.assertEqual(self.client.post("/api/search", json=dict(query, page=0)).status_code, 400)
+            self.assertEqual(len(self.client.post("/api/search", json=query).json["results"]), 61)
+
     def test_malformed_search_is_400_not_500(self):
         cases = [[], {}, {"side": "attack", "characters": ["x"], "ranges": []},
                  {"side": "defense", "characters": [""] * 6, "ranges": [1] * 4},

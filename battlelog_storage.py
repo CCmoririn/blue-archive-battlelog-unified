@@ -73,6 +73,25 @@ def parse_date(row):
         return datetime.min
 
 
+def search_page(rows, data):
+    """Apply result eligibility before counting. Older clients omit page."""
+    outcome = "勝敗_2" if data["side"] == "attack" else "勝敗"
+    rows = [r for r in rows if r.get(outcome) == "Win"
+            and (not data.get("only_limited") or r.get("source") == "限定")]
+    rows.sort(key=parse_date, reverse=True)
+    if "page" not in data:
+        return rows, {}
+    page = data["page"]
+    if type(page) is not int or page < 1:
+        raise ValueError("ページ番号を確認してください。")
+    size = 30
+    total = len(rows)
+    pages = max(1, (total + size - 1) // size)
+    page = min(page, pages)
+    start = (page - 1) * size
+    return rows[start:start + size], {"page": page, "pages": pages, "total": total, "page_size": size}
+
+
 class SheetStore:
     def __init__(self, cache_dir, current, seasons, input_env, output_env, client_factory=google_client, settings_provider=None):
         self.cache_dir = cache_dir

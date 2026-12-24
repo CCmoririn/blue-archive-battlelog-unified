@@ -13,20 +13,21 @@
   <!-- OGP -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    body { background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%); min-height: 100vh; font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif; margin:0; padding-bottom: 32px;}
-    .main-card { max-width: 920px; margin: 38px auto; border-radius: 18px; background: #fff; box-shadow: 0 8px 32px rgba(50,80,160,0.09); padding: 32px 22px 26px 22px;}
-    .tips-title { font-size: 1.6em; font-weight: bold; color: #338eda; margin-bottom: 18px; }
-    .tips-section-title { font-size: 1.13em; font-weight: bold; margin-top: 32px; margin-bottom: 9px; color: #2975ba;}
+    body { background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%); min-height: 100vh; font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif; margin:0; padding-bottom: 32px;}
+    .main-card { max-width: 920px; margin: 38px auto; border-radius: 18px; background: #fff; box-shadow: 0 8px 32px rgba(108,38,69,0.09); padding: 32px 22px 26px 22px;}
+    .tips-title { font-size: 1.6em; font-weight: bold; color: #c33569; margin-bottom: 18px; }
+    .tips-section-title { font-size: 1.13em; font-weight: bold; margin-top: 32px; margin-bottom: 9px; color: #a62e5d;}
     .tips-lead { font-size: 1.12em; color: #225; margin-bottom: 22px;}
     .tips-list { margin-bottom: 18px;}
-    .btn-back { margin-top: 22px; font-weight: bold; border-radius: 10px; border: none; background: #3397d8; color: #fff; padding: 9px 24px; font-size: 1.06em; transition: background .17s;}
-    .btn-back:hover { background: #22639b;}
+    .btn-back { margin-top: 22px; font-weight: bold; border-radius: 10px; border: none; background: #c33569; color: #fff; padding: 9px 24px; font-size: 1.06em; transition: background .17s;}
+    .btn-back:hover { background: #a62e5d;}
     hr { margin: 34px 0 24px 0;}
     @media (max-width: 900px) {
       .main-card { max-width: 99vw; padding: 11px 1vw 18px 1vw;}
       .tips-title { font-size: 1.22em; }
     }
   </style>
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 </head>
 <body>
   <div class="main-card">

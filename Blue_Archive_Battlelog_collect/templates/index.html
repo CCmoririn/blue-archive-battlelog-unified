@@ -18,7 +18,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     body {
-      background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%);
+      background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%);
       min-height: 100vh;
       font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif;
       margin: 0;
@@ -28,7 +28,7 @@
     .navbar-custom {
       position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
       background: #eb6b92;
-      box-shadow: 0 2px 10px #acd8fa20;
+      box-shadow: 0 2px 10px #f5bfd120;
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 34px 0 16px; min-height: 62px;
     }
@@ -47,7 +47,7 @@
       text-decoration: none;
       margin-left: 10px;
       transition: background .16s, color .13s, border-color .16s;
-      box-shadow: 0 1px 6px #338eda10;
+      box-shadow: 0 1px 6px #c3356910;
     }
     .nav-btn:hover {
       background: #f170a7;
@@ -56,10 +56,10 @@
     }
     .hamburger { display: none; flex-direction: column; justify-content: center; align-items: center; width: 42px; height: 42px; background: none; border: none; cursor: pointer; margin-left: 18px; z-index: 120;}
     .hamburger span { width: 28px; height: 4px; margin: 3px 0; background: #fff; border-radius: 2px; display: block; transition: all .2s;}
-    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(30,60,90,0.18); z-index: 101;}
-    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #338eda1a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
+    .sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(108,38,69,0.18); z-index: 101;}
+    .sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #c335691a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
     .sidebar.active { right: 0; }
-    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #eef2f7; font-weight: bold; display: block; transition: color .13s;}
+    .sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #fff3f7; font-weight: bold; display: block; transition: color .13s;}
     .sidebar-link:last-child { border-bottom: none; }
     .sidebar-link:hover { color: #eb6b92; }
     .close-btn { background: none; border: none; font-size: 2em; color: #888; position: absolute; top: 10px; right: 18px; cursor: pointer; }
@@ -82,7 +82,7 @@
 
     /* ▼▼▼ ここから下は一般版と完全同一 ▼▼▼ */
 body {
-  background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%);
+  background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%);
   min-height: 100vh;
   font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif;
   margin: 0;
@@ -94,21 +94,21 @@ body {
   margin: 32px auto 16px auto;
   background: #fff;
   border-radius: 24px;
-  box-shadow: 0 6px 32px #b0d6ee1c, 0 1px 0 #f8fbff;
+  box-shadow: 0 6px 32px #f5bfd11c, 0 1px 0 #fff9fb;
   padding: 32px 18px 18px 18px;
 }
 .main-title {
   font-size: 2.3em;
   font-weight: 900;
-  color: #338eda;
+  color: #c33569;
   letter-spacing: 0.08em;
   text-align: center;
-  text-shadow: 0 2px 10px #fff8, 0 1px 0 #c8e6fa;
+  text-shadow: 0 2px 10px #fff8, 0 1px 0 #f5bfd1;
   margin: 0 0 6px 0;
 }
 .sub-title {
   text-align: center;
-  color: #6ca0cb;
+  color: #a62e5d;
   font-size: 1.08em;
   margin-bottom: 0;
 }
@@ -121,40 +121,40 @@ body {
 }
 .menu-btn {
   background: #fff;
-  color: #3397d8;
+  color: #c33569;
   border: none;
   border-radius: 18px;
   padding: 20px 54px;
   font-size: 1.20em;
   font-weight: bold;
-  box-shadow: 0 2px 16px #93c8eb52, 0 1px 0 #f8fbff;
+  box-shadow: 0 2px 16px #ea92ae52, 0 1px 0 #fff9fb;
   transition: background .16s, color .13s, box-shadow .18s;
   min-width: 240px;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: 3px solid #95d9fa;
+  border-bottom: 3px solid #ea92ae;
   white-space: nowrap;    /* 自動改行を禁止 */
   min-width: 0;           /* 必要に応じて */
 }
 .menu-btn:hover {
-  background: #95d9fa;
-  color: #22639b;
-  box-shadow: 0 3px 18px #7bc2edb0;
-  border-bottom: 3px solid #3397d8;
+  background: #ea92ae;
+  color: #a62e5d;
+  box-shadow: 0 3px 18px #ea92aeb0;
+  border-bottom: 3px solid #c33569;
 }
 .panel-box {
-  background: #f8fcff;
-  border: 2.6px solid #3397d8;
+  background: #fff9fb;
+  border: 2.6px solid #c33569;
   border-radius: 16px;
   margin: 26px auto 0 auto;
   max-width: 700px;
-  box-shadow: 0 2px 18px #44a3eb18;
+  box-shadow: 0 2px 18px #e7649218;
   overflow: hidden;
 }
 .panel-title {
-  background: #3397d8;
+  background: #c33569;
   color: #fff;
   font-weight: bold;
   font-size: 1.13em;
@@ -164,21 +164,21 @@ body {
 .panel-body {
   padding: 18px 24px 14px 24px;
   font-size: 1.07em;
-  color: #22334a;
+  color: #493746;
 }
 /* ▼▼▼ 直近アップロード表示用スタイル（青系統・はみ出し修正） ▼▼▼ */
 .recent-upload-panel {
   background: #fff;
-  border: 2.6px solid #3397d8;
+  border: 2.6px solid #c33569;
   border-radius: 18px;
   margin: 36px auto 0 auto;
   max-width: 700px;
-  box-shadow: 0 6px 30px #97baf325, 0 1px 0 #f3f8fc;
+  box-shadow: 0 6px 30px #ea92ae25, 0 1px 0 #fff3f7;
   overflow: visible;
   padding-bottom: 12px;
 }
 .recent-upload-title {
-  background: #3397d8;
+  background: #c33569;
   color: #fff;
   font-weight: bold;
   font-size: 1.14em;
@@ -193,10 +193,10 @@ body {
   gap: 14px;
 }
 .recent-upload-row {
-  background: #e7f3fc;
-  border: 2px solid #b5d9f9;
+  background: #fce7ef;
+  border: 2px solid #f5bfd1;
   border-radius: 13px;
-  box-shadow: 0 1px 6px #338eda24;
+  box-shadow: 0 1px 6px #c3356924;
   padding: 12px 12px 8px 10px;
   margin-bottom: 2px;
   display: flex;
@@ -207,7 +207,7 @@ body {
   flex-wrap: wrap;
 }
 .recent-upload-row:hover {
-  box-shadow: 0 4px 18px #91c3ec42;
+  box-shadow: 0 4px 18px #ea92ae42;
 }
 .side-icon-img,
 .lose-icon-img {
@@ -217,7 +217,7 @@ body {
   object-fit: contain;
   background: #fff;
   border: 1.5px solid #efefef;
-  box-shadow: 0 0 6px #d3eafd22;
+  box-shadow: 0 0 6px #f5bfd122;
   padding: 2px;
 }
 .lose-icon-img { width: 48px; height: 34px; }
@@ -229,20 +229,20 @@ body {
   width: 43px;
   height: 43px;
   border-radius: 11px;
-  background: #e5f0fb;
+  background: #fce7ef;
   object-fit: cover;
-  box-shadow: 0 0 8px #a5c8f966;
-  border: 1.2px solid #b3d5ef;
+  box-shadow: 0 0 8px #f5bfd166;
+  border: 1.2px solid #f5bfd1;
 }
 .recent-date {
   font-size: 1.01em;
-  color: #4678a8;
+  color: #89536a;
   min-width: 132px;
   text-align: right;
   margin-left: 8px;
 }
 .btn-recent-search {
-  background: #3397d8;
+  background: #c33569;
   color: #fff;
   font-weight: bold;
   border: none;
@@ -254,14 +254,14 @@ body {
   align-items: center;
   gap: 7px;
   transition: background .14s, box-shadow .16s;
-  box-shadow: 0 1px 6px #338eda30;
+  box-shadow: 0 1px 6px #c3356930;
   white-space: nowrap;
   max-width: 120px;
 }
 .btn-recent-search:hover {
-  background: #22639b;
+  background: #a62e5d;
   color: #fff;
-  box-shadow: 0 3px 14px #8ccbf3;
+  box-shadow: 0 3px 14px #ea92ae;
   text-decoration: none;
 }
 @media (max-width: 900px) {
@@ -279,7 +279,7 @@ body {
   overflow-y: auto;
   background: #fff;
   border-radius: 0 0 13px 13px;
-  border-top: 1.5px solid #e1ecfa;
+  border-top: 1.5px solid #fce7ef;
   padding: 9px 12px 8px 20px;
   font-size: 1em;
 }
@@ -290,7 +290,7 @@ body {
 .panel-body li {
   margin-bottom: 0.38em;
 }
-.faq-q { font-weight: bold; color: #338eda; margin-top: 8px;}
+.faq-q { font-weight: bold; color: #c33569; margin-top: 8px;}
 .faq-a { margin-left: 0.4em; margin-bottom: 7px;}
 .footer-custom {
   background:rgba(250,250,250,0.94);
@@ -307,18 +307,18 @@ body {
   max-width: 690px;
   text-align: right;
   font-size: 0.97em;
-  color: #3379ad;
+  color: #a62e5d;
   opacity: 0.86;
 }
 .index-sub-links a {
-  color: #338eda;
+  color: #c33569;
   text-decoration: underline;
   margin-left: 16px;
   margin-right: 0;
   transition: color .15s;
 }
 .index-sub-links a:hover {
-  color: #1d547a;
+  color: #773950;
 }
 
 .title-pc {
@@ -343,6 +343,7 @@ html, body {
 }
 
   </style>
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 </head>
 <body>
   <!-- ▼▼ 共通ナビゲーション・ヘッダー・サイドバー ▼▼ -->
@@ -395,7 +396,7 @@ html, body {
         {% include 'notices.html' %}
       </div>
     </div>
-    <!-- ▼▼▼ 直近アップロード（青系）ここから ▼▼▼ -->
+    <!-- ▼▼▼ 直近アップロードここから ▼▼▼ -->
     <div class="recent-upload-panel">
       <div class="recent-upload-title">直近のアップロード</div>
       <div class="recent-upload-list">
@@ -422,7 +423,7 @@ html, body {
             </div>
           {% endfor %}
         {% else %}
-          <div style="color:#4678a8; padding:16px 0;">最近のアップロードがまだありません</div>
+          <div style="color:#89536a; padding:16px 0;">最近のアップロードがまだありません</div>
         {% endif %}
       </div>
     </div>
@@ -435,10 +436,10 @@ html, body {
           <li>アップロードされたデータは自動で整理・分析されます</li>
           <li>過去の編成や勝敗データをページ内で検索・閲覧できます</li>
         </ul>
-        <div style="font-size:0.98em; color:#476998; margin-top:8px;">
+        <div style="font-size:0.98em; color:#89536a; margin-top:8px;">
           ※ここで登録した戦績は、あまねく限定版でのみ共有されます。<br>
           ※戦績や個人情報の取り扱いについては
-          <a href="{{ url_for('limited.privacy') }}" style="color:#338eda;text-decoration:underline;">プライバシーポリシー</a>
+          <a href="{{ url_for('limited.privacy') }}" style="color:#c33569;text-decoration:underline;">プライバシーポリシー</a>
           をご覧ください。
         </div>
       </div>
@@ -452,7 +453,7 @@ html, body {
           <li>流行や最新のメタ傾向を知りたいとき</li>
           <li>自分のバトルログを記録・共有したいとき</li>
         </ul>
-        <div style="font-size:0.97em; color:#476998;">
+        <div style="font-size:0.97em; color:#89536a;">
           ユーザー同士でデータを持ち寄ることで、<br>
           編成研究や環境分析にも活用できます。
         </div>
@@ -467,7 +468,7 @@ html, body {
           <li>読み取り結果を確認し、必要に応じて修正</li>
           <li>送信完了後、データがデータベースに反映されます</li>
         </ol>
-        <div style="font-size:0.97em; color:#476998;">
+        <div style="font-size:0.97em; color:#89536a;">
           登録した戦績は限定版の検索と防衛メーカーに反映されます。
         </div>
       </div>
@@ -480,7 +481,7 @@ html, body {
           <li>攻撃側・防衛側を切り替えて検索条件を指定</li>
           <li>「この編成を検索」ボタンを押すと、該当するバトルログ一覧が表示されます</li>
         </ol>
-        <div style="font-size:0.97em; color:#476998;">
+        <div style="font-size:0.97em; color:#89536a;">
           データが増えるほど、より多様な検索や分析ができます。
         </div>
       </div>
@@ -493,7 +494,7 @@ html, body {
         <div class="faq-q">Q. 限定版のURLやパスワードを共有してもいいですか？</div>
         <div class="faq-a">A. 共有はあまねくのメンバー内に限ってください。</div>
         <div class="faq-q">Q. 個人情報はどのように扱われますか？</div>
-        <div class="faq-a">A. <a href="{{ url_for('limited.privacy') }}" style="color:#338eda;text-decoration:underline;">プライバシーポリシー</a>をご覧ください。</div>
+        <div class="faq-a">A. <a href="{{ url_for('limited.privacy') }}" style="color:#c33569;text-decoration:underline;">プライバシーポリシー</a>をご覧ください。</div>
       </div>
     </div>
     <!-- ▼▼▼ サブリンク控えめに追加 ▼▼▼ -->

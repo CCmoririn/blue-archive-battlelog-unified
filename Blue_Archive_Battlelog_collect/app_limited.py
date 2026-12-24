@@ -89,7 +89,7 @@ def search():
 @limited.route("/api/search", methods=["POST"])
 def api_search():
     try:
-        from datetime import datetime
+        from battlelog_storage import search_page
 
         data = request.get_json(silent=True)
         season, characters, ranges, covers = validate_search(data, settings()[1], settings()[0])
@@ -100,14 +100,7 @@ def api_search():
             characters, side, season=season, only_limited=only_limited, ranges=ranges, covers=covers
         )
 
-        def parse_date(row):
-            try:
-                return datetime.strptime(row.get("日付", ""), "%Y-%m-%d %H:%M:%S")
-            except Exception:
-                return datetime.min
-
-        matched_rows = sorted(matched_rows, key=parse_date, reverse=True)
-
+        matched_rows, pagination = search_page(matched_rows, data)
         response = []
         win_icon = get_other_icon("勝ち")
         lose_icon = get_other_icon("負け")
@@ -115,12 +108,8 @@ def api_search():
         defense_icon = get_other_icon("防衛側")
 
         for row in matched_rows:
-            if only_limited and row.get("source") != "限定":
-                continue
 
             if side == "attack":
-                if row.get("勝敗_2", "") != "Win":
-                    continue
                 response.append({
                     "source": row.get("source", ""),
                     "winner_type": "defense",
@@ -150,8 +139,6 @@ def api_search():
                     "date": row.get("日付", ""),
                 })
             else:
-                if row.get("勝敗", "") != "Win":
-                    continue
                 response.append({
                     "source": row.get("source", ""),
                     "winner_type": "attack",
@@ -180,7 +167,7 @@ def api_search():
                     ],
                     "date": row.get("日付", ""),
                 })
-        return jsonify({"results": response})
+        return jsonify({"results": response, **pagination})
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     except Exception as e:

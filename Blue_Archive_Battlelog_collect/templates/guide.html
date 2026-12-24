@@ -15,11 +15,11 @@
   <link href="{{ url_for('limited.static', filename='style.css') }}" rel="stylesheet">
   <style>
     /* サンプル用に最小限の装飾（全体CSS適用済みなら不要） */
-    body { background: #f6faff; font-family: "Segoe UI","Meiryo",sans-serif; margin:0; padding:0;}
-    .container { max-width: 820px; margin: 30px auto 40px auto; background: #fff; border-radius: 16px; box-shadow: 0 4px 30px #c6d7ee22; padding: 34px 24px 24px 24px;}
-    h1 { font-size: 1.7em; color: #338eda; margin-bottom: 18px; }
-    h2 { font-size: 1.28em; color: #2277bb; margin-top: 36px; margin-bottom: 12px;}
-    h3 { font-size: 1.10em; color: #2d618a; margin: 16px 0 8px 0;}
+    body { background: #fff9fb; font-family: "Segoe UI","Meiryo",sans-serif; margin:0; padding:0;}
+    .container { max-width: 820px; margin: 30px auto 40px auto; background: #fff; border-radius: 16px; box-shadow: 0 4px 30px #f5bfd122; padding: 34px 24px 24px 24px;}
+    h1 { font-size: 1.7em; color: #c33569; margin-bottom: 18px; }
+    h2 { font-size: 1.28em; color: #a62e5d; margin-top: 36px; margin-bottom: 12px;}
+    h3 { font-size: 1.10em; color: #773950; margin: 16px 0 8px 0;}
     p { line-height: 1.8; color: #234; margin-bottom: 13px;}
     ul { margin-bottom: 18px;}
     li { margin-bottom: 7px;}
@@ -29,6 +29,7 @@
       h1 { font-size: 1.25em; }
     }
   </style>
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 </head>
 <body>
   <div class="container">

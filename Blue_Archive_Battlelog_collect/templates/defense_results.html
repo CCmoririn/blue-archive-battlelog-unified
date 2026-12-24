@@ -14,7 +14,7 @@
 
 {% if result and result.candidates %}
   <div class="input-section-card" style="margin-bottom:22px;">
-    <div class="mb-2 fw-bold" style="color:#268bb8;">おすすめ防衛編成（上位5件）</div>
+    <div class="mb-2 fw-bold" style="color:#a62e5d;">おすすめ防衛編成（上位5件）</div>
     <div class="defense-best5-list">
       {% for candidate in result.candidates[:5] %}
         <div class="defense-best5-row-wrap" style="position:relative; width:max-content; margin:0 auto;" data-defense-rank="{{ candidate.rank }}">

@@ -680,7 +680,8 @@ class AdminWebTests(AdminFixture):
             self.assertEqual([row["D1"] for row in general.get_output_sheet_cache("s12")], ["一般の戦績"])
             for only, expected in ((False, 2), (True, 1)):
                 response = client.post(base+"/api/search", json={"side":"attack","season":"s12",
-                                       "characters":["ユウカ","","","","",""], "only_limited":only})
+                                       "characters":["ユウカ","","","","",""], "only_limited":only, "page":1})
+                self.assertEqual(response.json["total"], expected)
                 self.assertEqual(len(response.json["results"]), expected)
             with patch("Blue_Archive_Battlelog_collect.app_limited.get_striker_list_from_sheet", return_value=[]), \
                  patch("Blue_Archive_Battlelog_collect.app_limited.get_special_list_from_sheet", return_value=[]), \

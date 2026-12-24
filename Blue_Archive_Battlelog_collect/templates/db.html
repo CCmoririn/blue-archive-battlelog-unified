@@ -11,7 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/plugins/Swap/Sortable.swap.min.js"></script>
 <style>
-body { background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%); min-height: 100vh; font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif; margin:0; }
+body { background: linear-gradient(135deg, #fce7ef 0%, #fff9fb 100%); min-height: 100vh; font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif; margin:0; }
 .navbar-custom {
   position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
   background: #eb6b92; box-shadow: 0 2px 10px #f6b5ce20;
@@ -22,14 +22,14 @@ body { background: linear-gradient(135deg, #e4f2fd 0%, #f7fafd 100%); min-height
 .logo-text { font-size: 2.1em; font-weight: 800; color: #fff; letter-spacing: 0.06em; line-height: 1.05; font-family: "Segoe UI", "ヒラギノ角ゴ ProN", "Meiryo", sans-serif; user-select: none; transition: color .15s; }
 .logo-link:hover .logo-text { color: #d73770; }
 .nav-links { display: flex; gap: 18px;}
-.nav-btn { color: #fff; background: transparent; border: 2px solid #fff; border-radius: 9px; padding: 8px 28px; font-size: 1.11em; font-weight: bold; text-decoration: none; margin-left: 10px; transition: background .16s, color .13s, border-color .16s; box-shadow: 0 1px 6px #338eda10; }
+.nav-btn { color: #fff; background: transparent; border: 2px solid #fff; border-radius: 9px; padding: 8px 28px; font-size: 1.11em; font-weight: bold; text-decoration: none; margin-left: 10px; transition: background .16s, color .13s, border-color .16s; box-shadow: 0 1px 6px #c3356910; }
 .nav-btn:hover { background: #f170a7; color: #fff; border-color: #f170a7; }
 .hamburger { display: none; flex-direction: column; justify-content: center; align-items: center; width: 42px; height: 42px; background: none; border: none; cursor: pointer; margin-left: 18px; z-index: 120;}
 .hamburger span { width: 28px; height: 4px; margin: 3px 0; background: #fff; border-radius: 2px; display: block; transition: all .2s;}
-.sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(30,60,90,0.18); z-index: 101;}
-.sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #338eda1a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
+.sidebar-bg { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(108,38,69,0.18); z-index: 101;}
+.sidebar { display: flex; flex-direction: column; position: fixed; top: 0; right: -270px; width: 270px; height: 100vh; background: #fff; box-shadow: -2px 0 22px #c335691a; padding: 22px 24px 0 24px; z-index: 102; transition: right .23s cubic-bezier(.7,.1,.37,1.3);}
 .sidebar.active { right: 0; }
-.sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #eef2f7; font-weight: bold; display: block; transition: color .13s;}
+.sidebar-link { color: #f170a7; text-decoration: none; font-size: 1.13em; padding: 16px 0; border-bottom: 1px solid #fff3f7; font-weight: bold; display: block; transition: color .13s;}
 .sidebar-link:last-child { border-bottom: none; }
 .sidebar-link:hover { color: #eb6b92; }
 .close-btn { background: none; border: none; font-size: 2em; color: #888; position: absolute; top: 10px; right: 18px; cursor: pointer; }
@@ -137,7 +137,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   .char-item { width: 37px; height: 37px; }
   .char-item img { width: 29px; height: 29px; }
 }
-.modal-bg { display: none; position: fixed; left:0; top:0; width:100vw; height:100vh; background: rgba(0,38,80,0.25); z-index: 1001; align-items: center; justify-content: center;}
+.modal-bg { display: none; position: fixed; left:0; top:0; width:100vw; height:100vh; background: rgba(108,38,69,0.25); z-index: 1001; align-items: center; justify-content: center;}
 .modal-bg.active { display: flex !important;}
 .char-modal { background: #fff; border-radius: 16px; max-width: 750px; width: 97vw; padding: 22px 24px 14px 24px; box-shadow: 0 4px 28px #f6b5ce2a; animation: modalpop .22s; min-height: 320px; position: relative;}
 @keyframes modalpop { 0% { transform: scale(0.98); opacity:0; } 100% { transform: scale(1); opacity:1; } }
@@ -162,7 +162,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   border-radius: 18px;
   margin: 36px auto 0 auto;
   max-width: 700px;
-  box-shadow: 0 6px 30px #ed97bf25, 0 1px 0 #f3f8fc;
+  box-shadow: 0 6px 30px #ed97bf25, 0 1px 0 #fff3f7;
   overflow: visible;
   padding-bottom: 12px;
 }
@@ -266,7 +266,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
 @media (max-width: 900px) { .footer-custom { max-width: 97vw; } }
 
 .info-panel {
-  background: #f7fcff;
+  background: #fff9fb;
   border: 2px solid #f7a7be;      /* 限定版カラー */
   border-radius: 15px;
   box-shadow: 0 2px 12px #f6b5ce36;
@@ -297,7 +297,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
 
 .side-label {
   font-weight: bold;
-  color: #4076b9;
+  color: #a62e5d;
   font-size: 1.07em;
   height: 42px;
   line-height: 42px;
@@ -375,6 +375,9 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
 
 </style>
 
+<link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
+<link rel="stylesheet" href="/static/search-pages.css">
+<script defer src="/static/search-pages.js"></script>
 </head>
 <body>
   <!-- ▼▼ 共通ナビゲーション・ヘッダー・サイドバー ▼▼ -->
@@ -427,7 +430,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
       <span style="font-size:1.08em;">&#128465;</span> 全クリア
     </button>
   </div>
-  <div style="background:#f6f9fb;border-radius:14px;padding:24px 18px;margin-bottom:8px; border:1.5px solid #f7a7be;">
+  <div style="background:#fff9fb;border-radius:14px;padding:24px 18px;margin-bottom:8px; border:1.5px solid #f7a7be;">
     <div style="font-weight:bold;color:#eb6b92; margin-bottom:6px;">編成</div>
     <form id="searchForm" method="get" action="{{ url_for('limited.search') }}">
       <input type="hidden" name="side" id="sideInput" value="{{ request.args.get('side','attack') }}">
@@ -927,6 +930,7 @@ async function doSearchFromParams() {
       ranges: apiRanges,
       covers: apiCovers,
       only_limited: onlyLimited,
+      page: requestedPage(),
       season: season
     })
   });
@@ -940,6 +944,7 @@ async function doSearchFromParams() {
   }
   const data = await res.json();
   showSearchResults(data.results || []);
+  showPageLinks(data);
 }
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
@@ -954,7 +959,7 @@ function showSearchResults(results) {
     return;
   }
   const isMobile = window.matchMedia('(max-width: 900px)').matches;
-  results.forEach(res => {
+  const markup = results.map(res => {
     const winnerSideIcon = res.winner_icon ? `<img class="side-icon" src="${escapeHtml(res.winner_icon)}" alt="side">` : "";
     const winnerWinloseIcon = res.winner_winlose_icon ? `<img class="winlose-icon" src="${escapeHtml(res.winner_winlose_icon)}" alt="勝敗">` : "";
     const loserSideIcon  = res.loser_icon ? `<img class="side-icon" src="${escapeHtml(res.loser_icon)}" alt="side">` : "";
@@ -963,7 +968,7 @@ function showSearchResults(results) {
     const loserChars  = res.loser_characters?.map(name => charImageTag(name)).join('') || "";
     const dateTag = res.date ? `<div class="result-date">${escapeHtml(res.date)}</div>` : "";
     if (isMobile) {
-      container.innerHTML += `
+      return `
         <div class="result-row">
           <div class="team-block">
             ${winnerSideIcon}${winnerWinloseIcon}
@@ -980,7 +985,7 @@ function showSearchResults(results) {
         </div>
       `;
     } else {
-      container.innerHTML += `
+      return `
         <div class="result-row">
           <div class="side-col left-col">
             <div class="side-main">
@@ -1006,11 +1011,12 @@ function showSearchResults(results) {
       `;
     }
   });
+  container.innerHTML = markup.join("");
 }
+const resultCharacters = new Map([...strikerList, ...specialList].map(c => [c.name, c]));
 function charImageTag(name) {
   if (!name) return `<span style="width:39px;height:39px;display:inline-block;"></span>`;
-  let all = strikerList.concat(specialList);
-  let found = all.find(c => c.name === name);
+  const found = resultCharacters.get(name);
   if (found && found.image) {
     return `<img class="char-img" src="${escapeHtml(found.image)}" alt="${escapeHtml(name)}">`;
   } else {
