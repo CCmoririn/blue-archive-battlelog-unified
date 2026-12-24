@@ -107,6 +107,26 @@ class DefenseTests(unittest.TestCase):
         self.assertGreater(matrix[0,0],matrix[0,1])
         self.assertGreater(matrix[1,1],matrix[1,0])
 
+    def test_placement_matchup_reverses_preference_with_same_six_members(self):
+        def variants(team):
+            return [team, (team[1], team[0]) + team[2:]]
+
+        attacks, defenses = variants(self.a[0]), variants(self.d[0])
+        games = [Battle(a, d, int(i == j)) for i, a in enumerate(attacks)
+                 for j, d in enumerate(defenses)] * 30
+        master = _master_tags(self.st)
+        master.update({'A1': (350, False), 'D1': (750, True)})
+        for slots, tags in [(True, False), (False, True), (True, True)]:
+            model = OutcomeModel(positions=slots, range_cover=tags).fit(games, master)
+            matrix = model.predict_matrix(attacks, defenses)
+            np.testing.assert_allclose(matrix.ravel(), model.predict(games[:4]), atol=1e-12)
+            self.assertGreater(matrix[0, 0], matrix[0, 1])
+            self.assertGreater(matrix[1, 1], matrix[1, 0])
+
+    def test_unknown_range_does_not_create_a_shared_placement(self):
+        model = OutcomeModel(range_cover=True).fit([], {'A1': (0, False)})
+        self.assertEqual(model.placement_keys(self.a[0]), ())
+
     def test_single_class_is_smoothed_instead_of_claiming_certainty(self):
         only_wins = [r for r in self.rows if r['勝敗_2']=='Win']
         result = suggest(only_wins,self.st,self.sp)

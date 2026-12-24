@@ -16,7 +16,7 @@ import numpy as np
 from battlelog_safety import validate_attacks
 from battlelog_storage import canonical_rows
 
-VERSION = 'six-person-v1'
+VERSION = 'six-person-v2'
 _cache = OrderedDict()
 _cache_lock = threading.Lock()
 
@@ -135,10 +135,29 @@ class OutcomeModel:
     Uses existing NumPy only. Loss is summed over battles; intercept is free.
     Armijo search guarantees accepted steps decrease the penalized objective.
     """
-    def __init__(self, regularization=128.0, interactions=True, max_iter=180):
+    def __init__(self, regularization=128.0, interactions=True, max_iter=180,
+                 *, positions=False, range_cover=False):
         self.regularization = regularization
         self.interactions = interactions
         self.max_iter = max_iter
+        self.positions = positions
+        self.range_cover = range_cover
+
+    def placement_keys(self, team):
+        keys = ()
+        if self.positions:
+            keys += tuple(('slot', i, c) for i, c in enumerate(team[:4]))
+        if self.range_cover:
+            keys += tuple(('range_cover', i, self.master[c]) for i, c in enumerate(team[:4])
+                          if c in self.master and self.master[c][0] > 0)
+        return keys
+
+    def matchup_features(self, a, d):
+        features = cross_features(a, d)
+        if self.positions or self.range_cover:
+            features.extend(('versus', x, y) for x in self.placement_keys(a)
+                            for y in self.placement_keys(d) if x[0] == y[0])
+        return features
 
     def fit(self, battles, master=None):
         self.master = master or {}
@@ -149,7 +168,7 @@ class OutcomeModel:
         for i, b in enumerate(battles):
             features = side_features(b.attack, 'a', self.master) + side_features(b.defense, 'd', self.master)
             if self.interactions:
-                features += cross_features(b.attack, b.defense)
+                features += self.matchup_features(b.attack, b.defense)
             for feature in features:
                 if feature not in vocabulary:
                     vocabulary[feature] = len(vocabulary)
@@ -206,15 +225,18 @@ class OutcomeModel:
         d_bias = [sum(coef.get(f, 0) for f in side_features(d, 'd', self.master)) for d in defenses]
         z = self.intercept + np.asarray(a_bias)[:, None] + np.asarray(d_bias)[None, :]
         if self.interactions and coef:
-            av = {member: i for i, member in enumerate(dict.fromkeys(m for a in attacks for m in members(a)))}
-            dv = {member: i for i, member in enumerate(dict.fromkeys(m for d in defenses for m in members(d)))}
-            ax, dx = np.zeros((len(attacks), len(av))), np.zeros((len(defenses), len(dv)))
-            for i, a in enumerate(attacks):
-                for m in members(a):
-                    ax[i, av[m]] = 1
-            for i, d in enumerate(defenses):
-                for m in members(d):
-                    dx[i, dv[m]] = 1
+            def encode(teams):
+                rows = [members(t) + self.placement_keys(t) for t in teams]
+                vocab = dict.fromkeys(key for row in rows for key in row)
+                indices = {key: i for i, key in enumerate(vocab)}
+                matrix = np.zeros((len(rows), len(indices)))
+                for i, row in enumerate(rows):
+                    for key in row:
+                        matrix[i, indices[key]] = 1
+                return indices, matrix
+
+            av, ax = encode(attacks)
+            dv, dx = encode(defenses)
             cross = np.zeros((len(av), len(dv)))
             for f, value in coef.items():
                 if f[0] == 'versus' and f[1] in av and f[2] in dv:
@@ -240,7 +262,7 @@ class OutcomeModel:
         for b in battles:
             fs = side_features(b.attack, 'a', self.master) + side_features(b.defense, 'd', self.master)
             if self.interactions:
-                fs += cross_features(b.attack, b.defense)
+                fs += self.matchup_features(b.attack, b.defense)
             z = self.intercept + sum(self.coefficients.get(f, 0) for f in fs)
             result.append(1 / (1 + math.exp(-max(-40, min(40, z)))))
         return np.asarray(result)
@@ -285,7 +307,7 @@ def _model_for(battles, master, scope, season):
         if digest in _cache:
             _cache.move_to_end(digest)
             return digest, _cache[digest]
-        model = OutcomeModel().fit(battles, master)
+        model = OutcomeModel(positions=True, range_cover=True).fit(battles, master)
         _cache[digest] = model
         while len(_cache) > 4:
             _cache.popitem(last=False)
