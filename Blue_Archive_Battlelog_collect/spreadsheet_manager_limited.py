@@ -19,7 +19,7 @@ def search_battlelog_output_sheet(query, search_side, season=None, only_limited=
     return general.search_rows(combined(season, only_limited), query, search_side, False, ranges, covers)
 
 
-def get_latest_loser_teams(n=5, season=None, only_limited=True):
+def get_latest_loser_teams(n=5, season=None, only_limited=False):
     striker_list = get_striker_list_from_sheet()
     special_list = get_special_list_from_sheet()
     char_image_map = {c["name"]: c["image"] for c in striker_list + special_list}

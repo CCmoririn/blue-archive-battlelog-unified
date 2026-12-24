@@ -675,6 +675,9 @@ class AdminWebTests(AdminFixture):
                     loader.suggest_defense_teams(season="s12")
                     self.assertEqual(len(model.call_args.args[0]), count)
                     self.assertEqual(model.call_args.kwargs["scope"], scope)
+            import spreadsheet_manager_limited as limited
+            with patch.object(limited, "get_other_icon", return_value=""):
+                self.assertCountEqual([t["source"] for t in limited.get_latest_loser_teams()], ["一般", "限定"])
             self.assertEqual(len(combined()), 2)
             self.assertEqual(len(combined(only_limited=True)), 1)
             self.assertEqual([row["D1"] for row in general.get_output_sheet_cache("s12")], ["一般の戦績"])
@@ -687,7 +690,15 @@ class AdminWebTests(AdminFixture):
                  patch("Blue_Archive_Battlelog_collect.app_limited.get_special_list_from_sheet", return_value=[]), \
                  patch("Blue_Archive_Battlelog_collect.app_limited.get_latest_loser_teams", return_value=[]):
                 for path in ("/", "/search", "/defense_suggest", "/guide", "/contact.html", "/privacy.html", "/tips"):
-                    self.assertEqual(client.get(base + path).status_code, 200, path)
+                    page = client.get(base + path)
+                    self.assertEqual(page.status_code, 200, path)
+                    self.assertIn("noindex", page.headers["X-Robots-Tag"])
+                    self.assertEqual(page.headers["Referrer-Policy"], "no-referrer")
+                    self.assertIn("no-store", page.headers["Cache-Control"])
+                    html = page.get_data(as_text=True)
+                    self.assertEqual(html.count("<title>"), 1)
+                    self.assertIn("｜あまねく限定版・対抗戦DB</title>", html)
+                    self.assertIn('rel="icon"', html)
             self.assertEqual(self.get("/admin/amaneku").status_code, 200)
             self.assertIn("あまねく限定版", self.get("/admin/characters/repair?scope=limited").get_data(as_text=True))
             self.assertEqual(activate("another-test-password").status_code, 302)
@@ -840,6 +851,9 @@ class AdminWebTests(AdminFixture):
 
     def test_notice_form_updates_public_fragment_without_executing_html(self):
         self.login()
+        page = self.get("/admin/notices").get_data(as_text=True)
+        self.assertIn('value="both" selected', page)
+        self.assertIn('name="published" value="1" checked', page)
         form = {"csrf":self.csrf,"revision":self.revision(),"date":"2026-11-03","text":"告知(test)<script>alert(1)</script>","published":"1"}
         self.assertEqual(self.post("/admin/notices/save",form).status_code,302)
         body = self.get("/notices").get_data(as_text=True)
