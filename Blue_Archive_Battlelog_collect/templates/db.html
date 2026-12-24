@@ -915,7 +915,7 @@ async function doSearchFromParams() {
     apiRanges.filter(x => !!x).length === 0 &&
     apiCovers.filter(x => !!x).length === 0
   ) {
-    document.getElementById("searchResults").innerHTML = "<div style='color:#888;font-size:1.08em;padding:28px 0;'>該当データが存在しません</div>";
+    document.getElementById("searchResults").innerHTML = "<div style='color:#888;font-size:1.08em;padding:28px 0;'>検索条件を1つ以上指定してください。</div>";
     return;
   }
   const res = await fetch("{{ url_for('limited.api_search') }}", {

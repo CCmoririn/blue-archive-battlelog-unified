@@ -153,3 +153,28 @@ for (const dir of ['Blue_Archive_Battlelog_collect','Blue_Archive_Battlelog_coll
         }
     }
 }
+
+(async function distinguishEmptyFiltersFromZeroMatches() {
+    for (const dir of ['Blue_Archive_Battlelog_collect','Blue_Archive_Battlelog_collect_public']) {
+        const html = fs.readFileSync(path.join(__dirname, '..', dir, 'templates/db.html'), 'utf8');
+        const start = html.indexOf('async function doSearchFromParams()');
+        const script = html.slice(start, html.indexOf('</script>', start)).replace(/\{\{.*?\}\}/g, 'null');
+        const params = new URLSearchParams('side=defense');
+        let calls = 0;
+        const results = {};
+        const ctx = {
+            getParam: key => params.get(key), requestedPage: () => 1, showPageLinks() {},
+            strikerList: [], specialList: [],
+            document: {getElementById: id => id === 'searchResults' ? results : {style: {}}},
+            fetch: async () => { calls++; return {ok:true, json:async () => ({results:[]})}; }
+        };
+        vm.runInNewContext(script, ctx);
+        await ctx.doSearchFromParams();
+        assert.equal(calls, 0);
+        assert.match(results.innerHTML, /検索条件を1つ以上指定してください。/);
+        params.set('s1', '0');
+        await ctx.doSearchFromParams();
+        assert.equal(calls, 1);
+        assert.match(results.innerHTML, /該当データが存在しません/);
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });
