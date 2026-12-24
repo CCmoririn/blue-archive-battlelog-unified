@@ -694,8 +694,17 @@ class AdminWebTests(AdminFixture):
             listing = client.post(base+"/api/search", json=query).get_json()
             self.assertEqual(listing["total"], 1)
             self.assertEqual(listing["results"][0]["source"], "限定")
-            other = dict(private, 勝敗="Win", 勝敗_2="Lose")
+            other = dict(private, 勝敗="Win", 勝敗_2="Lose", D1="別の生徒")
             with patch.object(circle, "get", return_value=[private]+[dict(other, ID=str(i)) for i in range(2, 32)]):
+                def count(**params):
+                    return client.post(base+"/api/search", json={**query, **params}).get_json()["total"]
+                self.assertEqual(count(side="attack"), 1)
+                self.assertEqual(count(side="defense"), 30)
+                self.assertEqual(count(side="attack", characters=["ユウカ"]+[""]*5), 1)
+                self.assertEqual(count(side="defense", characters=["別の生徒"]+[""]*5), 30)
+                self.assertEqual(count(side="defense", characters=["ユウカ"]+[""]*5), 0)
+                self.assertEqual(client.post(base+"/api/search", json=dict(query, side="both", only_limited=False)).status_code, 400)
+                query.pop("side")
                 first = client.post(base+"/api/search", json=query).get_json()
                 self.assertEqual(first["total"], 31)
                 self.assertEqual(len(first["results"]), 30)

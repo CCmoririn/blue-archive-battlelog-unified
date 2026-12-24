@@ -134,3 +134,35 @@ vm.runInContext(html.match(/function escapeHtml\(value\) \{[\s\S]*?\n\}/)[0], sa
         assert.match(results.innerHTML, /限定<\/span>private/);
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Only an untouched side and an empty lineup qualify as "all limited posts".
+{
+    const template = fs.readFileSync(path.join(__dirname, '../Blue_Archive_Battlelog_collect/templates/db.html'), 'utf8');
+    const elements = {};
+    const getElementById = id => elements[id] ??= {
+        addEventListener(_, fn) { this.onchange = fn; },
+        classList: {toggle(_, value) { this.active = value; }}
+    };
+    const ctx = {document:{getElementById}, getParam: () => null, renderConditionRow() {}};
+    vm.runInNewContext(template.slice(template.indexOf('let sideChosen'), template.indexOf('let currSlot')) +
+        'function renderDefenseRow(){syncSearchSide()}' +
+        template.slice(template.indexOf('function syncSearchSide'), template.indexOf('function initFromParams')), ctx);
+    const filter = elements.limitedOnlyCheckbox;
+    filter.checked = true;
+    filter.onchange();
+    assert.equal(elements.sideInput.disabled, true);
+    for (const [id, side] of [['atkTab','attack'], ['defTab','defense']]) {
+        elements[id].onclick();
+        elements.searchForm.onsubmit();
+        assert.equal(elements.sideInput.disabled, false);
+        assert.equal(elements.sideInput.value, side);
+        assert.equal(elements[id].classList.active, true);
+    }
+    for (const condition of ['ranges[0]="350"', 'covers[0]="0"', 'defenseTeam[0]={name:"A"}']) {
+        elements.clearAllBtn.onclick({preventDefault() {}});
+        assert.equal(elements.sideInput.disabled, true);
+        vm.runInNewContext(condition, ctx);
+        elements.searchForm.onsubmit();
+        assert.equal(elements.sideInput.disabled, false);
+    }
+}

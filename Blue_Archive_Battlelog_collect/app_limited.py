@@ -93,13 +93,15 @@ def api_search():
 
         data = request.get_json(silent=True)
         only_limited = isinstance(data, dict) and data.get("only_limited") is True
+        unspecified_side = only_limited and "side" not in data
+        if only_limited:
+            data.setdefault("side", "attack")
+            data.setdefault("page", 1)
         current, seasons = settings()
         season, characters, ranges, covers = validate_search(
             data, seasons, current, allow_empty=only_limited)
         side = data["side"]
-        browse = only_limited and not any(characters + ranges + covers)
-        if browse:
-            data.setdefault("page", 1)
+        browse = unspecified_side and not any(characters + ranges + covers)
 
         matched_rows = search_battlelog_output_sheet(
             characters, side, season=season, only_limited=only_limited, ranges=ranges, covers=covers
