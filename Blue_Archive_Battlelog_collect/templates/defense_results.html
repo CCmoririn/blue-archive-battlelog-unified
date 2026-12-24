@@ -85,6 +85,29 @@
         </tr>{% endfor %}</tbody>
       </table>
       <p class="small text-muted">推定値は投稿ログに基づく評価です。総合評価は、全体の推定値に75%、苦手側の推定値に25%の重みを付けた点数です。勝率ではありません。完成した6人編成を評価しています。</p>
+      {% if result.candidates[0].visible_history %}
+      <div class="section-title">D1とSPが同じ防衛の対戦記録</div>
+      <p class="small">指定した攻撃条件にかかわらず、選択したシーズン全体で集計しています。2試合以上に登場した生徒や編成を、試合数が多い順に最大3件ずつ表示します。順位には影響しません。</p>
+      {% for c in result.candidates[:5] %}
+        {% set history = c.visible_history %}
+        <details class="mb-2 border rounded p-2" style="overflow-wrap:anywhere">
+          <summary style="cursor:pointer">{{ c.rank }}位　D1 {{ c.team[0] }} ／ SP {{ c.team[4:] | join('・') }}（{{ history.games }}試合）</summary>
+          <div class="small mt-2">D2〜D4は全{{ history.variants }}通り。この候補と6人の編成が一致したのは{{ c.games }}試合です。</div>
+          {% if history.attackers %}
+          <div class="small mt-2"><b>相手の攻撃で多かったSTRIKER</b>
+            <ul class="mb-1">{% for name, count in history.attackers %}<li>{{ name }}（{{ count }}試合）</li>{% endfor %}</ul>
+          </div>
+          {% endif %}
+          {% for label, teams in [('防衛のD2〜D4', history.hidden), ('相手の攻撃編成', history.attacks)] %}
+            <div class="small mt-2"><b>{{ label }}</b>
+              <ul class="mb-1">{% for team, count in teams %}
+                <li>{{ team[:4] | join('・') }}{% if team|length == 6 %} ／ SP {{ team[4:] | join('・') }}{% endif %}（{{ count }}試合）</li>
+              {% else %}<li>2回以上登場した編成はありません。</li>{% endfor %}</ul>
+            </div>
+          {% endfor %}
+        </details>
+      {% endfor %}
+      {% endif %}
       <div id="tpl-preview-area" class="tpl-preview-area"></div>
       <hr>
       <div class="section-title">[参考] 編成決定過程（編成×攻撃ごと推定値/実績勝率一覧）</div>

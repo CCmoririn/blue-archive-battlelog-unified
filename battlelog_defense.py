@@ -16,7 +16,7 @@ import numpy as np
 from battlelog_safety import validate_attacks
 from battlelog_storage import canonical_rows
 
-VERSION = 'six-person-v2'
+VERSION = 'six-person-v2.1'
 _cache = OrderedDict()
 _cache_lock = threading.Lock()
 
@@ -299,6 +299,12 @@ def _master_tags(strikers):
     return result
 
 
+def use_placement_matchups(battles):
+    # Avoid fitting 32 additional interactions per match on very few minority outcomes.
+    wins = sum(b.win for b in battles)
+    return min(wins, len(battles) - wins) >= 20
+
+
 def _model_for(battles, master, scope, season):
     payload = [VERSION, scope, season, sorted(master.items()),
                [(b.attack, b.defense, b.win) for b in battles]]
@@ -307,11 +313,41 @@ def _model_for(battles, master, scope, season):
         if digest in _cache:
             _cache.move_to_end(digest)
             return digest, _cache[digest]
-        model = OutcomeModel(positions=True, range_cover=True).fit(battles, master)
+        enabled = use_placement_matchups(battles)
+        model = OutcomeModel(positions=enabled, range_cover=enabled).fit(battles, master)
         _cache[digest] = model
         while len(_cache) > 4:
             _cache.popitem(last=False)
     return digest, model
+
+
+def visible_defense(team):
+    """Team keys already store SP in canonical order."""
+    return team[0], team[4:]
+
+
+def visible_history(battles, candidates):
+    """Season-wide observations for the visible triples of the displayed teams."""
+    attacks = {visible_defense(c['team']): Counter() for c in candidates}
+    defenses = defaultdict(Counter)
+    attackers = defaultdict(Counter)
+    for battle in battles:
+        key = visible_defense(battle.defense)
+        if key in attacks:
+            attacks[key][battle.attack] += 1
+            defenses[key][battle.defense[1:4]] += 1
+            attackers[key].update(battle.attack[:4])
+
+    def repeated(counts):
+        return sorted(((team, n) for team, n in counts.items() if n >= 2),
+                      key=lambda item: (-item[1], item[0]))[:3]
+
+    for candidate in candidates:
+        key = visible_defense(candidate['team'])
+        candidate['visible_history'] = dict(
+            games=sum(attacks[key].values()), variants=len(defenses[key]),
+            attackers=repeated(attackers[key]), attacks=repeated(attacks[key]),
+            hidden=repeated(defenses[key]))
 
 
 def suggest(records, strikers, specials, attacks=None, season=None, strict_pos=False, scope='general', template_tags=None):
@@ -368,6 +404,8 @@ def suggest(records, strikers, specials, attacks=None, season=None, strict_pos=F
     result['candidates'].sort(key=lambda c: (-c['score'], -c['games'], c['team']))
     for i, candidate in enumerate(result['candidates'], 1):
         candidate['rank'] = i
+    if scope == 'limited' and template_tags is None:
+        visible_history(battles, result['candidates'][:5])
     query_fingerprint = [digest, attacks, strict_pos, template_tags]
     result['analysis_id'] = hashlib.sha256(json.dumps(query_fingerprint, ensure_ascii=False).encode()).hexdigest()[:16]
     result['dataset_version'] = digest[:16]

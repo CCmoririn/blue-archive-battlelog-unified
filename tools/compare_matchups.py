@@ -7,7 +7,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from battlelog_defense import OutcomeModel, prepare_dataset, _master_tags
+from battlelog_defense import (OutcomeModel, prepare_dataset, _master_tags,
+                               visible_defense, use_placement_matchups)
 from tools.validate_defense import metrics
 
 
@@ -27,10 +28,6 @@ def split(battles, fraction):
     return [b for b in battles if b.date[:10] < day], [b for b in battles if b.date[:10] >= day]
 
 
-def visible(team):
-    return team[0], team[4:]
-
-
 def visibility(train, test):
     # Forecast the attacking STRIKER at each slot, without using the hidden defense.
     overall = [Counter() for _ in range(4)]
@@ -38,10 +35,10 @@ def visibility(train, test):
     for b in train:
         for i, c in enumerate(b.attack[:4]):
             overall[i][c] += 1
-            groups[visible(b.defense)][i][c] += 1
+            groups[visible_defense(b.defense)][i][c] += 1
     losses = []
     for b in test:
-        group = groups.get(visible(b.defense))
+        group = groups.get(visible_defense(b.defense))
         if not group:
             continue
         for i, c in enumerate(b.attack[:4]):
@@ -73,7 +70,28 @@ def compare(data, season):
                   [values['log_loss'], values['brier'], shrunk['log_loss']]), flush=True)
 
 
+def rolling(data, season):
+    games = dataset(data, season)
+    master = _master_tags(data['strikerList'])
+    boundaries = sorted({len(split(games, i/10)[0]) for i in range(4, 10)} | {len(games)})
+    predictions = defaultdict(list)
+    for start, end in zip(boundaries, boundaries[1:]):
+        train, check = games[:start], games[start:end]
+        print(season, check[0].date[:10], len(check), visibility(train, check), end=' ')
+        for label, slots, tags in [('base',False,False), ('slots',True,False),
+                                   ('both',True,True)]:
+            m = OutcomeModel(positions=slots, range_cover=tags).fit(train, master)
+            p = m.predict(check)
+            predictions[label].extend(p)
+            if label == ('both' if use_placement_matchups(train) else 'base'):
+                predictions['guarded'].extend(p)
+            print(label, round(metrics(check, p)['log_loss'], 5), end=' ')
+        print(flush=True)
+    for label, p in predictions.items():
+        print(season, label, metrics(games[boundaries[0]:], p), flush=True)
+
+
 if __name__ == '__main__':
     data = json.loads(Path(sys.argv[1]).read_text(encoding='utf8'))
     for season in ('s10', 's11', 's12'):
-        compare(data, season)
+        (rolling if '--rolling' in sys.argv else compare)(data, season)

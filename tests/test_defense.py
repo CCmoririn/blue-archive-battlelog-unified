@@ -18,7 +18,7 @@ sys.path[:0] = [str(ROOT), str(ROOT/'Blue_Archive_Battlelog_collect_public'),
 os.environ['BATTLELOG_SKIP_DOTENV'] = '1'
 
 from battlelog_defense import (Battle, OutcomeModel, build_targets, prepare_dataset,
-                               score_distribution, suggest, _master_tags)
+                               score_distribution, suggest, _master_tags, use_placement_matchups)
 
 
 def fixture():
@@ -148,6 +148,25 @@ class DefenseTests(unittest.TestCase):
         self.assertNotEqual(one['dataset_version'],two['dataset_version'])
         self.assertNotIn('PRIVATE-NAME',json.dumps(one))
         self.assertNotIn('プレイヤー名',json.dumps(two,ensure_ascii=False))
+        self.assertNotIn('visible_history', one['candidates'][0])
+
+    def test_placement_guard_requires_both_outcomes(self):
+        for outcome in (0, 1):
+            games = [Battle(self.a[0], self.d[0], outcome)] * 30
+            games += [Battle(self.a[1], self.d[1], 1-outcome)] * 20
+            self.assertFalse(use_placement_matchups(games[:-1]))
+            self.assertTrue(use_placement_matchups(games))
+
+    def test_visible_history_groups_hidden_variants_even_with_attack_filter(self):
+        extra = dict(self.rows[0], ID='extra', D2='D3', D3='D2', DSP1='DS2', DSP2='DS1')
+        result = suggest(self.rows+[extra], self.st, self.sp,
+                         attacks=[list(self.a[0])], scope='limited')
+        c = next(c for c in result['candidates'] if c['team'] == self.d[0])
+        history = c['visible_history']
+        self.assertEqual((history['games'], history['variants']), (81, 2))
+        self.assertEqual(history['hidden'], [(self.d[0][1:4], 80)])
+        self.assertEqual(history['attacks'], [(self.a[0], 41), (self.a[1], 40)])
+        self.assertEqual(history['attackers'], [('A1', 41), ('A2', 41), ('A3', 41)])
 
     def test_both_loaders_use_their_own_source(self):
         for directory,filename,manager in [
@@ -193,7 +212,8 @@ class DefensePageTests(unittest.TestCase):
         self.addCleanup(self.network.stop)
 
     def render_page(self,module,app,data):
-        result = suggest(self.rows,self.st,self.sp,attacks=[['']*6],season='s11')
+        result = suggest(self.rows,self.st,self.sp,attacks=[['']*6],season='s11',
+                         scope='limited' if module is self.limited else 'general')
         with patch.object(module,'get_striker_list_from_sheet',return_value=self.st), \
              patch.object(module,'get_special_list_from_sheet',return_value=self.sp), \
              patch.object(module,'suggest_defense_teams',return_value=result):
@@ -212,6 +232,8 @@ class DefensePageTests(unittest.TestCase):
             self.assertNotIn(b'class="defense-result"',response.data)
         self.assertNotIn(b'id="collapseContent"',public.data)
         self.assertIn(b'id="collapseContent"',limited.data)
+        self.assertIn('D1とSPが同じ防衛'.encode(), limited.data)
+        self.assertNotIn('D1とSPが同じ防衛'.encode(), public.data)
         self.assertIn(b'data-preview-id="defense-preview-1"',limited.data)
         self.assertIn(b'<template id="defense-preview-1"',limited.data)
         self.assertNotIn(b'/api/template_detail',limited.data)
