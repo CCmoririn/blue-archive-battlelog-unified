@@ -92,15 +92,20 @@ def api_search():
         from battlelog_storage import search_page
 
         data = request.get_json(silent=True)
-        season, characters, ranges, covers = validate_search(data, settings()[1], settings()[0])
+        only_limited = isinstance(data, dict) and data.get("only_limited") is True
+        current, seasons = settings()
+        season, characters, ranges, covers = validate_search(
+            data, seasons, current, allow_empty=only_limited)
         side = data["side"]
-        only_limited = data.get("only_limited", False)
+        browse = only_limited and not any(characters + ranges + covers)
+        if browse:
+            data.setdefault("page", 1)
 
         matched_rows = search_battlelog_output_sheet(
             characters, side, season=season, only_limited=only_limited, ranges=ranges, covers=covers
         )
 
-        matched_rows, pagination = search_page(matched_rows, data)
+        matched_rows, pagination = search_page(matched_rows, data, both_sides=browse)
         response = []
         win_icon = get_other_icon("勝ち")
         lose_icon = get_other_icon("負け")
@@ -109,7 +114,8 @@ def api_search():
 
         for row in matched_rows:
 
-            if side == "attack":
+            defense_won = row.get("勝敗_2") == "Win" if browse else side == "attack"
+            if defense_won:
                 response.append({
                     "source": row.get("source", ""),
                     "winner_type": "defense",

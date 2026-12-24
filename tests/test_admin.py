@@ -686,6 +686,25 @@ class AdminWebTests(AdminFixture):
                                        "characters":["ユウカ","","","","",""], "only_limited":only, "page":1})
                 self.assertEqual(response.json["total"], expected)
                 self.assertEqual(len(response.json["results"]), expected)
+                self.assertEqual({r["source"] for r in response.json["results"]},
+                                 {"限定"} if only else {"限定", "一般"})
+            query = {"side":"attack", "season":"s12"}
+            self.assertEqual(client.post(base+"/api/search", json=query).status_code, 400)
+            query["only_limited"] = True
+            listing = client.post(base+"/api/search", json=query).get_json()
+            self.assertEqual(listing["total"], 1)
+            self.assertEqual(listing["results"][0]["source"], "限定")
+            other = dict(private, 勝敗="Win", 勝敗_2="Lose")
+            with patch.object(circle, "get", return_value=[private]+[dict(other, ID=str(i)) for i in range(2, 32)]):
+                first = client.post(base+"/api/search", json=query).get_json()
+                self.assertEqual(first["total"], 31)
+                self.assertEqual(len(first["results"]), 30)
+                self.assertEqual({r["winner_type"] for r in first["results"]}, {"attack","defense"})
+                last = client.post(base+"/api/search", json=dict(query,page=2)).get_json()
+                self.assertEqual(len(last["results"]), 1)
+            for path in ("/", "/search"):
+                html = client.get(base+path).get_data(as_text=True)
+                self.assertEqual(html.count('<span class="amaneku-badge">限定</span>2026-12-02'), 1)
             with patch("Blue_Archive_Battlelog_collect.app_limited.get_striker_list_from_sheet", return_value=[]), \
                  patch("Blue_Archive_Battlelog_collect.app_limited.get_special_list_from_sheet", return_value=[]), \
                  patch("Blue_Archive_Battlelog_collect.app_limited.get_latest_loser_teams", return_value=[]):

@@ -134,7 +134,7 @@ circle = CircleStore()
 def combined(season=None, only_limited=False):
     import spreadsheet_manager as general
     season = circle.season(season)
-    rows = list(circle.get(season))
+    rows = [dict(row, source="限定") for row in circle.get(season)]
     if not only_limited:
         rows.extend(dict(row, source="一般") for row in general.get_output_sheet_cache(season))
     return sorted(rows, key=parse_date, reverse=True)

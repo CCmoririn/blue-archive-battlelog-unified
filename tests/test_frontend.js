@@ -102,3 +102,33 @@ vm.runInContext(html.match(/function escapeHtml\(value\) \{[\s\S]*?\n\}/)[0], sa
     assert.equal(content.style.display, 'none');
     console.log('Defense preview and collapse regressions passed.');
 }
+
+// An empty lineup is valid for private browsing. Badges depend on the row,
+// not the filter, including when public and private results are mixed.
+(async function limitedSearch() {
+    const template = fs.readFileSync(path.join(__dirname, '../Blue_Archive_Battlelog_collect/templates/db.html'), 'utf8');
+    const start = template.indexOf('async function doSearchFromParams()');
+    const script = template.slice(start, template.indexOf('</script>', start))
+        .replace(/\{\{.*?\}\}/g, 'null');
+    for (const mobile of [false, true]) {
+        const results = {};
+        const params = new URLSearchParams('only_limited=1&side=attack&season=s12');
+        const context = {
+            getParam: key => params.get(key), requestedPage: () => 1, showPageLinks() {},
+            strikerList: [], specialList: [], window: {matchMedia: () => ({matches: mobile})},
+            document: {getElementById: id => id === 'searchResults' ? results : {style: {}}},
+            fetch: async (_, options) => {
+                const body = JSON.parse(options.body);
+                assert.equal(body.only_limited, true);
+                assert.deepEqual(body.characters, Array(6).fill(''));
+                return {ok: true, json: async () => ({results: [{source:'限定',date:'private'}]})};
+            }
+        };
+        vm.runInNewContext(script, context);
+        await context.doSearchFromParams();
+        assert.match(results.innerHTML, /限定<\/span>private/);
+        context.showSearchResults([{source:'一般',date:'public'}, {source:'限定',date:'private'}]);
+        assert.equal(results.innerHTML.split('amaneku-badge').length, 2);
+        assert.match(results.innerHTML, /限定<\/span>private/);
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });

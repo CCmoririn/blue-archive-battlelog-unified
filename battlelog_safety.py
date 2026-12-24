@@ -46,7 +46,7 @@ def nonnegative_int(value):
         return 0
 
 
-def validate_search(data, seasons, current):
+def validate_search(data, seasons, current, *, allow_empty=False):
     if not isinstance(data, dict) or data.get("side") not in ("attack", "defense"):
         raise ValueError("検索条件が正しくありません。")
     season = validate_season(data.get("season"), seasons, current)
@@ -65,7 +65,7 @@ def validate_search(data, seasons, current):
         raise ValueError("遮蔽の指定が正しくありません。")
     if type(data.get("only_limited", False)) is not bool:
         raise ValueError("検索条件が正しくありません。")
-    if not any(chars + ranges + covers):
+    if not allow_empty and not any(chars + ranges + covers):
         raise ValueError("検索条件を1つ以上選択してください。")
     return season, chars, ranges, covers
 

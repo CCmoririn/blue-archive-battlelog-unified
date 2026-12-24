@@ -405,7 +405,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   </header>
   <!-- ▲▲ ヘッダー・サイドバーここまで ▲▲ -->
 
-{% set show_results = request.args.get('side') is not none %}
+{% set show_results = request.args.get('side') is not none or request.args.get('only_limited') in ['1', 'true', 'on'] %}
 
 <div class="main-card">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -482,6 +482,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
           限定データだけ検索
         </label>
       </div>
+      <div style="font-size:.88em;color:#88405c">チェックを入れて編成・射程・遮蔽を空欄にすると、攻撃側・防衛側を問わず限定投稿を一覧できます。</div>
       <button type="submit" class="search-btn" id="searchBtn">この編成を検索</button>
     </form>
   </div>
@@ -512,7 +513,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
                 {% endif %}
               {% endfor %}
             </div>
-            <span class="recent-date">{{ team.date }}</span>
+            <span class="recent-date">{% if team.source == '限定' %}<span class="amaneku-badge">限定</span>{% endif %}{{ team.date }}</span>
             <a class="btn-recent-search" href="{{ url_for('limited.search') }}?side={{ team.side }}{% for i in range(6) %}&c{{i+1}}={{ team.characters[i].name|urlencode }}{% endfor %}">
               <svg width="1.2em" height="1.2em" style="margin-right:2px;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="7" cy="7" r="6" stroke="#fff" stroke-width="2"/><rect x="11" y="11" width="4" height="2" rx="1" transform="rotate(45 11 11)" fill="#fff"/></svg>
               検索
@@ -893,7 +894,7 @@ document.getElementById("modalClear").onclick = () => {
   renderDefenseRow();
 };
 
-// ▼ 条件・キャラ両方空なら検索なし、片方でも指定あればAPI検索
+// 限定投稿は編成の指定なしでも一覧できる。
 async function doSearchFromParams() {
   const side = getParam("side") === "defense" ? "defense" : "attack";
   const charNames = [];
@@ -912,8 +913,7 @@ async function doSearchFromParams() {
     getParam("only_limited") === "on"
   );
   const season = getParam("season") || "{{ CURRENT_SEASON }}";
-  // キャラ欄も条件欄も空なら該当なし
-  if (
+  if (!onlyLimited &&
     charNames.filter(x => !!x).length === 0 &&
     apiRanges.filter(x => !!x).length === 0 &&
     apiCovers.filter(x => !!x).length === 0
@@ -966,7 +966,8 @@ function showSearchResults(results) {
     const loserWinloseIcon  = res.loser_winlose_icon ? `<img class="winlose-icon" src="${escapeHtml(res.loser_winlose_icon)}" alt="勝敗">` : "";
     const winnerChars = res.winner_characters?.map(name => charImageTag(name)).join('') || "";
     const loserChars  = res.loser_characters?.map(name => charImageTag(name)).join('') || "";
-    const dateTag = res.date ? `<div class="result-date">${escapeHtml(res.date)}</div>` : "";
+    const badge = res.source === "限定" ? '<span class="amaneku-badge">限定</span>' : "";
+    const dateTag = `<div class="result-date">${badge}${escapeHtml(res.date)}</div>`;
     if (isMobile) {
       return `
         <div class="result-row">
