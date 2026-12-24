@@ -61,6 +61,24 @@
   <button class="collapse-toggle-btn" type="button" onclick="toggleCollapse()" id="collapseToggleBtn">▼ この機能は「あまねく」限定・マスクデータです（タップで展開）</button>
   <div class="collapse-content" id="collapseContent" style="display:none;">
     <div class="result-card">
+      {% if result.observed_top %}
+      <div class="section-title">指定した攻撃と対戦した防衛編成</div>
+      <p class="small">いずれかの条件に合う対戦記録がある{{ result.observed_count }}編成から、総合評価の高い順に最大5件を表示します。同じ試合が複数の条件に合っても1試合と数えます。</p>
+      {% for record in result.observed_top %}
+        <div class="border rounded p-2 mb-2" style="overflow-wrap:anywhere">
+          <b>総合{{ record.rank }}位</b>　{{ record.team[:4] | join('・') }} ／ SP {{ record.team[4:] | join('・') }}
+          <div class="small">防衛実績 {{ record.wins }}勝{{ record.games - record.wins }}敗　対戦した攻撃編成 {{ record.opponents }}通り</div>
+          {% if result.groups|length > 1 %}
+          <details class="small">
+            <summary style="cursor:pointer">条件別の勝敗（{{ result.groups|length }}件中{{ record.conditions }}件に記録あり）</summary>
+            <ul class="mb-1">{% for stat in record.per_group %}
+              <li>{{ result.groups[loop.index0].label }}　{% if stat.games %}{{ stat.wins }}勝{{ stat.games - stat.wins }}敗{% else %}対戦記録なし{% endif %}</li>
+            {% endfor %}</ul>
+          </details>
+          {% endif %}
+        </div>
+      {% endfor %}
+      {% endif %}
       <div class="section-title">防衛上位5件（総合評価順）</div>
       <table class="table table-bordered table-sm">
         <thead><tr><th>順位</th><th>配置（射程・遮蔽）</th>

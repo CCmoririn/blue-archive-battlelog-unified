@@ -75,8 +75,16 @@ def rolling(data, season):
     master = _master_tags(data['strikerList'])
     boundaries = sorted({len(split(games, i/10)[0]) for i in range(4, 10)} | {len(games)})
     predictions = defaultdict(list)
+    replayed = 0
     for start, end in zip(boundaries, boundaries[1:]):
         train, check = games[:start], games[start:end]
+        # Only count matches available before this cutoff.
+        totals = Counter((b.attack, b.defense) for b in train)
+        wins = Counter((b.attack, b.defense) for b in train if b.win)
+        keys = [(b.attack, b.defense) for b in check]
+        n = np.asarray([totals[key] for key in keys])
+        w = np.asarray([wins[key] for key in keys])
+        replayed += int((n > 0).sum())
         print(season, check[0].date[:10], len(check), visibility(train, check), end=' ')
         for label, slots, tags in [('base',False,False), ('slots',True,False),
                                    ('both',True,True)]:
@@ -85,8 +93,11 @@ def rolling(data, season):
             predictions[label].extend(p)
             if label == ('both' if use_placement_matchups(train) else 'base'):
                 predictions['guarded'].extend(p)
+                for strength in (4, 16, 64, 128):
+                    predictions[f'direct_{strength}'].extend((strength*p+w)/(strength+n))
             print(label, round(metrics(check, p)['log_loss'], 5), end=' ')
         print(flush=True)
+    print(season, 'previously observed pairs:', replayed, 'of', len(games)-boundaries[0])
     for label, p in predictions.items():
         print(season, label, metrics(games[boundaries[0]:], p), flush=True)
 

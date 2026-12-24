@@ -375,28 +375,37 @@ def suggest(records, strikers, specials, attacks=None, season=None, strict_pos=F
     targets = sorted(weights)
     q = np.asarray([weights[a] for a in targets])
     probabilities = model.predict_matrix(targets, defenses)
-    exact = defaultdict(lambda: [0, 0])
+    exact = defaultdict(dict)
     defense_counts = Counter()
     for b in battles:
-        exact[b.attack, b.defense][0] += 1
-        exact[b.attack, b.defense][1] += b.win
         defense_counts[b.defense] += 1
+        if b.attack in weights:
+            record = exact[b.defense].setdefault(b.attack, [0, 0])
+            record[0] += 1
+            record[1] += b.win
     target_index = {a: i for i, a in enumerate(targets)}
+    group_plan = [(np.array([target_index[a] for a in g['targets']]),
+                   np.ones(len(g['targets'])), set(g['targets'])) for g in groups]
+    show_records = scope == 'limited' and template_tags is None and any(
+        normalize(value) for team in (attacks or []) for value in team)
     for j, d in enumerate(defenses):
         p = probabilities[:, j]
         metrics = score_distribution(p, q)
-        direct = sum(weights[a] for a in targets if (a, d) in exact)
+        observed = exact.get(d, {})
+        direct = sum(weights[a] for a in sorted(observed))
         per_group = []
-        for g in groups:
-            indexes = [target_index[a] for a in g['targets']]
-            gs = score_distribution(p[indexes], np.ones(len(indexes)))
-            games = sum(exact.get((a, d), [0, 0])[0] for a in g['targets'])
-            wins = sum(exact.get((a, d), [0, 0])[1] for a in g['targets'])
+        for indexes, uniform, members_in_group in group_plan:
+            gs = score_distribution(p[indexes], uniform)
+            games = wins = 0
+            for attack, (n, w) in observed.items():
+                if attack in members_in_group:
+                    games += n
+                    wins += w
             per_group.append(dict(gs, games=games, wins=wins, observed_rate=wins/games if games else None))
         weakest = []
         for i in np.argsort(p)[:3]:
             a = targets[i]
-            games, wins = exact.get((a, d), [0, 0])
+            games, wins = observed.get(a, (0, 0))
             weakest.append({'attack': a, 'estimate': float(p[i]), 'games': games, 'wins': wins})
         result['candidates'].append(dict(metrics, team=d, games=defense_counts[d],
             direct_coverage=direct, inferred_coverage=max(0., 1-direct), per_group=per_group,
@@ -406,6 +415,23 @@ def suggest(records, strikers, specials, attacks=None, season=None, strict_pos=F
         candidate['rank'] = i
     if scope == 'limited' and template_tags is None:
         visible_history(battles, result['candidates'][:5])
+    if show_records:
+        # Count an actual matchup once even if it matches multiple queries.
+        records = []
+        result['observed_count'] = len(exact)
+        for c in result['candidates']:
+            observed = exact.get(c['team'])
+            if not observed:
+                continue
+            records.append(dict(rank=c['rank'], team=c['team'],
+                                games=sum(n for n, _ in observed.values()),
+                                wins=sum(w for _, w in observed.values()),
+                                opponents=len(observed),
+                                conditions=sum(g['games'] > 0 for g in c['per_group']),
+                                per_group=c['per_group']))
+            if len(records) == 5:
+                break
+        result['observed_top'] = records
     query_fingerprint = [digest, attacks, strict_pos, template_tags]
     result['analysis_id'] = hashlib.sha256(json.dumps(query_fingerprint, ensure_ascii=False).encode()).hexdigest()[:16]
     result['dataset_version'] = digest[:16]

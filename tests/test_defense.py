@@ -97,6 +97,25 @@ class DefenseTests(unittest.TestCase):
         self.assertEqual(len(y['groups']),1)
         self.assertEqual(x['valid_games'],y['valid_games'])
 
+    def test_observed_panel_counts_overlapping_queries_once(self):
+        queries = [['A1'] + ['']*5, list(self.a[0])]
+        result = suggest(self.rows, self.st, self.sp, attacks=queries, scope='limited')
+        self.assertEqual(result['observed_count'], 2)
+        first, second = result['observed_top']
+        self.assertEqual((first['games'], first['wins'], first['conditions']), (40, 40, 2))
+        self.assertEqual((second['games'], second['wins'], second['opponents']), (40, 0, 1))
+        self.assertNotIn('observed_top', suggest(self.rows, self.st, self.sp, attacks=queries))
+        self.assertNotIn('observed_top', suggest(self.rows, self.st, self.sp, scope='limited'))
+
+    def test_observed_panel_filters_unplayed_defenses_without_reranking(self):
+        rows = [r for r in self.rows if r['A1'] != 'A1' or r['DSP1'] == 'ES1']
+        result = suggest(rows, self.st, self.sp, attacks=[list(self.a[0])], scope='limited')
+        self.assertEqual(len(result['candidates']), 2)
+        self.assertEqual(result['observed_count'], 1)
+        record = result['observed_top'][0]
+        self.assertEqual(record['team'], self.d[1])
+        self.assertEqual(result['candidates'][record['rank']-1]['team'], record['team'])
+
     def test_unmatched_condition_is_retained_and_blocks_combined_ranking(self):
         x = suggest(self.rows,self.st,self.sp,attacks=[list(self.a[0]),['unknown']+['']*5])
         self.assertEqual(x['unresolved_conditions'],['unknown'])
@@ -228,7 +247,8 @@ class DefensePageTests(unittest.TestCase):
         self.addCleanup(self.network.stop)
 
     def render_page(self,module,app,data):
-        result = suggest(self.rows,self.st,self.sp,attacks=[['']*6],season='s11',
+        queries = [[data.get(f'attack_{i}_0', '')] + ['']*5 for i in range(2)]
+        result = suggest(self.rows,self.st,self.sp,attacks=queries,season=data['season'],
                          scope='limited' if module is self.limited else 'general')
         with patch.object(module,'get_striker_list_from_sheet',return_value=self.st), \
              patch.object(module,'get_special_list_from_sheet',return_value=self.sp), \
@@ -253,6 +273,19 @@ class DefensePageTests(unittest.TestCase):
         self.assertIn(b'data-preview-id="defense-preview-1"',limited.data)
         self.assertIn(b'<template id="defense-preview-1"',limited.data)
         self.assertNotIn(b'/api/template_detail',limited.data)
+
+    def test_observed_panel_only_on_filtered_limited_page(self):
+        for module, app, season in [(self.public,self.public.app,'s11'), (self.limited,self.limited_app,'s12')]:
+            for char in ('', 'A1'):
+                page = self.render_page(module, app, {'season':season, 'attack_0_0':char})
+                self.assertEqual(page.status_code, 200)
+                self.assertEqual('指定した攻撃と対戦した防衛編成'.encode() in page.data,
+                                 module is self.limited and bool(char))
+                self.assertNotIn(b'PRIVATE-NAME', page.data)
+        page = self.render_page(self.limited, self.limited_app,
+                                {'season':'s12', 'attack_0_0':'A1', 'attack_1_0':'B1'})
+        self.assertIn('条件別の勝敗（2件中2件に記録あり）'.encode(), page.data)
+        self.assertIn('防衛実績 40勝40敗'.encode(), page.data)
 
     def test_unmatched_query_is_escaped_on_both_pages(self):
         malicious = '<img src=x onerror=alert(1)>'
