@@ -86,14 +86,10 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   width: 100%; max-width: 1000px; margin-left: auto; margin-right: auto; transition: all .2s;
 }
 .result-row.limited-border {
-  border: 2.5px solid #ffbf2b;
-  box-shadow: 0 2px 16px #ffe68033;
-  background: linear-gradient(90deg,#fffbe2 90%,#fff8ca 100%);
+  background: #fff1f6;
+  box-shadow: inset 0 0 0 2px #d94b7e, 0 3px 12px #c335691a;
 }
-.result-row.limited-border .left-bottom,
-.result-row.limited-border .vs-col {
-  background: linear-gradient(90deg,#fffbe2 90%,#fff8ca 100%);
-}
+.result-row.limited-border .result-date { color: #933059; }
 .side-col { display: flex; flex-direction: column; align-items: center; min-width: 330px; max-width: 370px; gap: 0; margin: 0; position: relative; flex: 1 1 0; transition: all .2s;}
 .side-main, .right-main-center { display: flex; flex-direction: row; align-items: center; justify-content: center; width: 100%;}
 .right-block { display: flex; flex-direction: row; align-items: center; justify-content: center; width: 100%;}
@@ -112,7 +108,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   font-weight: bold; font-size: 1.22em; color: #eb6b92; display: flex; align-items: center; justify-content: center;
   height: 39px; width: 38px; min-width: 38px; max-width: 38px; background: #fff; transition: all .2s;
 }
-.result-row.limited-border .vs-mark { background: linear-gradient(90deg,#fffbe2 90%,#fff8ca 100%) !important; }
+.result-row.limited-border .vs-mark { background: transparent; }
 .left-bottom, .vs-dummy, .result-date { height: 27px; line-height: 27px; margin: 0; padding: 0; font-size: 0.98em; text-align: center; box-sizing: border-box; background: none; transition: all .2s; }
 .result-date { color: #999; font-size: 0.98em; font-family: inherit; background: none; margin: 0; text-align: right;}
 @media (max-width: 900px) {
@@ -378,6 +374,7 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
 <link rel="stylesheet" href="{{ url_for('limited.static', filename='rose.css') }}">
 <link rel="stylesheet" href="/static/search-pages.css?v=2">
 <script defer src="/static/search-pages.js"></script>
+<link rel="stylesheet" href="/static/battle-dates.css">
 </head>
 <body>
   <!-- ▼▼ 共通ナビゲーション・ヘッダー・サイドバー ▼▼ -->
@@ -966,11 +963,13 @@ function showSearchResults(results) {
     const loserWinloseIcon  = res.loser_winlose_icon ? `<img class="winlose-icon" src="${escapeHtml(res.loser_winlose_icon)}" alt="勝敗">` : "";
     const winnerChars = res.winner_characters?.map(name => charImageTag(name)).join('') || "";
     const loserChars  = res.loser_characters?.map(name => charImageTag(name)).join('') || "";
-    const badge = res.source === "限定" ? '<span class="amaneku-badge">限定</span>' : "";
+    const limited = res.source === "限定";
+    const rowClass = limited ? "result-row limited-border" : "result-row";
+    const badge = limited ? '<span class="amaneku-badge">限定</span>' : "";
     const dateTag = `<div class="result-date">${badge}${escapeHtml(res.date)}</div>`;
     if (isMobile) {
       return `
-        <div class="result-row">
+        <div class="${rowClass}">
           <div class="team-block">
             ${winnerSideIcon}${winnerWinloseIcon}
             <div class="char-row left-row">${winnerChars}</div>
@@ -987,7 +986,7 @@ function showSearchResults(results) {
       `;
     } else {
       return `
-        <div class="result-row">
+        <div class="${rowClass}">
           <div class="side-col left-col">
             <div class="side-main">
               ${winnerSideIcon}${winnerWinloseIcon}

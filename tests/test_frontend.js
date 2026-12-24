@@ -129,6 +129,8 @@ vm.runInContext(html.match(/function escapeHtml\(value\) \{[\s\S]*?\n\}/)[0], sa
         assert.match(results.innerHTML, /限定<\/span>private/);
         context.showSearchResults([{source:'一般',date:'public'}, {source:'限定',date:'private'}]);
         assert.equal(results.innerHTML.split('amaneku-badge').length, 2);
+        assert.equal(results.innerHTML.split('limited-border').length, 2);
+        assert.ok(results.innerHTML.indexOf('limited-border') > results.innerHTML.indexOf('public'));
         assert.match(results.innerHTML, /限定<\/span>private/);
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

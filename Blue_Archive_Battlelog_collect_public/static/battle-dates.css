@@ -1,0 +1,22 @@
+/* Reserve the badge space even for public posts so wrapping stays identical. */
+.recent-upload-row .recent-right-block { display: contents; }
+.recent-upload-row .recent-date {
+  flex: 0 0 min(100%, 194px);
+  margin-left: auto;
+  font-size: 14px;
+}
+.recent-upload-row .recent-date,
+#searchResults .result-row .result-date {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#searchResults .result-row .result-date {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  #searchResults .result-row .result-date {
+    max-width: 370px;
+    padding-right: 12px;
+  }
+}
