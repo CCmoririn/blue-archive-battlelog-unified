@@ -44,6 +44,22 @@ class DefenseTests(unittest.TestCase):
     def setUp(self):
         self.st,self.sp,self.rows,self.a,self.d = fixture()
 
+    def test_ranking_evaluation_does_not_backfill_missing_recommendations(self):
+        from tools.evaluate_rankings import evaluate
+        order = list(range(6))
+        result = evaluate(order, [Battle((), 2, 1), Battle((), 5, 0)])
+        self.assertEqual((result['slots'], result['observed'], result['games']), (5, 1, 1))
+        self.assertEqual((result['first_seen'], result['first_games']), (0, 0))
+        self.assertEqual((result['known_games'], result['good'], result['pairs']), (2, 1, 1))
+
+    def test_offline_order_matches_unfiltered_recommendations(self):
+        from tools.evaluate_rankings import rankings, matched_attacks
+        games, _ = prepare_dataset(self.rows, self.st, self.sp)
+        expected = suggest(self.rows, self.st, self.sp)
+        result = rankings(games, _master_tags(self.st), matched_attacks(games, games))
+        self.assertEqual(result['v2'], [c['team'] for c in expected['candidates']])
+        self.assertEqual(result['matched_v2']['good'], 2)
+
     def test_only_complete_valid_unique_teams_are_candidates(self):
         invalid = dict(self.rows[0], ID='bad', D2='D1')
         result = suggest(self.rows+[invalid],self.st,self.sp)
