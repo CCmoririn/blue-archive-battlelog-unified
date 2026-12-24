@@ -1,5 +1,6 @@
-"""Upload/confirmation boundaries; the existing OCR modules stay untouched."""
+"""Upload and confirmation boundaries; image bytes exist only for processing and preview."""
 
+import base64
 import importlib
 import logging
 import unicodedata
@@ -7,13 +8,13 @@ import unicodedata
 from flask import redirect, render_template, request, url_for
 
 from battlelog_gas import run_conversion, wait_for_input
-from battlelog_safety import OutputNotReady, file_lock, save_upload, validate_season
+from battlelog_safety import OutputNotReady, file_lock, read_upload, validate_season
 from battlelog_submission import SubmissionPending, issue_token, submit
 
 log = logging.getLogger(__name__)
 
 
-def upload_image(current, seasons, kind, processor_module, image_endpoint):
+def upload_image(current, seasons, kind, processor_module):
     if request.method == "GET":
         return render_template("upload.html", SEASON_LIST=seasons, CURRENT_SEASON=current)
     file = request.files.get("image_file")
@@ -21,25 +22,31 @@ def upload_image(current, seasons, kind, processor_module, image_endpoint):
         return "画像ファイルが選択されていません。", 400
     try:
         season = validate_season(request.form.get("season"), seasons, current)
-        path = save_upload(file, ".battlelog_runtime/amaneku-images") if kind == "limited" else save_upload(file)
+        content, mime = read_upload(file)
     except ValueError as error:
         return str(error), 400
+    finally:
+        # Werkzeug may spool multipart data temporarily; close it before OCR.
+        file.close()
     try:
-        # Existing OCR writes fixed temporary filenames. Serialize its callers,
-        # rather than changing a single byte of the recognition implementation.
+        # Keep serialized OCR, with identical decoded pixels and JPEG crops.
         with file_lock("ocr"):
             processor = importlib.import_module(processor_module)
-            row_data = processor.process_image(str(path), season=season)
+            row_data = list(processor.process_image(content, season=season))
+            row_data[1] = row_data[10] = ""
+        # No upload URL or image file exists. Only this no-store response has
+        # a preview for the user who uploaded the file.
+        preview = "data:" + mime + ";base64," + base64.b64encode(content).decode("ascii")
+        del content
         token = issue_token(kind, season)
         labels = ["日付", None, "攻撃結果"] + [f"攻撃キャラ{i}" for i in range(1, 7)]
         labels += ["（空白）", None, "防衛結果"] + [f"防衛キャラ{i}" for i in range(1, 7)]
         return render_template("confirm.html", row_data=row_data, labels=labels,
                                SEASON_LIST=seasons, CURRENT_SEASON=season,
                                confirmation_token=token,
-                               preview_image_url=url_for(image_endpoint, filename=path.name))
+                               preview_image_url=preview)
     except Exception:
         log.exception("Image processing failed")
-        path.unlink(missing_ok=True)
         return render_template("complete.html", message="画像を読み取れませんでした。画像を確認して、もう一度お試しください。"), 422
 
 

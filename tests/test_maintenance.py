@@ -371,6 +371,7 @@ class OcrOutputTests(IsolatedTest):
                 with self.subTest(processor=filename, left_sword=left_sword):
                     cv2 = types.ModuleType("cv2")
                     cv2.imwrite = Mock()
+                    cv2.imencode = Mock(return_value=(True, Mock(tobytes=Mock(return_value=b"jpeg"))))
                     cv2.rectangle = Mock()
                     ocr = types.ModuleType("ocr_processing")
                     header = "Lv.90 private-left\nWin\nLv.90 private-right\nLose\nVS"
@@ -394,8 +395,23 @@ class OcrOutputTests(IsolatedTest):
                     self.assertEqual(row[3:9] + row[12:18], characters)
                     self.assertEqual(row[9], "")
                     self.assertEqual(ocr.perform_google_vision_ocr.call_count, 13)
+                    cv2.imwrite.assert_not_called()
+                    self.assertTrue(all(call.args == (b"jpeg",) for call in ocr.perform_google_vision_ocr.call_args_list))
                     self.assertNotIn("private-left", str(output.call_args_list))
                     self.assertNotIn("private-right", str(output.call_args_list))
+
+
+    def test_in_memory_jpeg_matches_previous_file_encoding(self):
+        import cv2
+        import numpy as np
+        values = np.random.default_rng(123).integers(0, 256, (43, 91, 3), dtype=np.uint8)
+        path = Path(self.temp.name) / "synthetic.jpg"
+        self.assertTrue(cv2.imwrite(str(path), values))
+        ok, encoded = cv2.imencode(".jpg", values)
+        self.assertTrue(ok)
+        self.assertEqual(encoded.tobytes(), path.read_bytes())
+        self.assertTrue(np.array_equal(cv2.imread(str(path)),
+                                       cv2.imdecode(np.frombuffer(path.read_bytes(), dtype=np.uint8), cv2.IMREAD_COLOR)))
 
 
 class WebTests(IsolatedTest):
@@ -484,18 +500,24 @@ class WebTests(IsolatedTest):
         self.assertEqual(response.status_code, 400)
         self.assertFalse((Path(self.temp.name) / "uploads").exists())
 
-    def test_safe_unique_upload_keeps_exact_image_bytes_and_confirmation_fields(self):
+    def test_upload_keeps_exact_image_bytes_and_confirmation_fields_without_files(self):
         fake = types.ModuleType("main")
         row = ["2026-11-02 10:00:00", "private-attacker", "Win"]
         row += [f"attack-{i}" for i in range(6)] + ["", "private-defender", "Lose"]
         row += [f"defense-{i}" for i in range(6)]
-        fake.process_image = Mock(return_value=row)
+        seen = []
+        def process(content, **kwargs):
+            seen.append(content)
+            return row
+        fake.process_image = Mock(side_effect=process)
         with patch.dict(sys.modules, {"main": fake}):
             responses = [self.client.post("/upload", data={"image_file": (io.BytesIO(PNG), "../../main.py")}) for _ in range(2)]
         self.assertTrue(all(response.status_code == 200 for response in responses))
-        files = list((Path(self.temp.name) / "uploads").iterdir())
-        self.assertEqual(len(files), 2)
-        self.assertTrue(all(file.suffix == ".png" and file.read_bytes() == PNG for file in files))
+        self.assertFalse((Path(self.temp.name) / ".battlelog_runtime/ocr-input").exists())
+        self.assertFalse((Path(self.temp.name) / "uploads").exists())
+        self.assertEqual(seen, [PNG, PNG])
+        self.assertIn(b"data:image/png;base64,", responses[0].data)
+        self.assertEqual(responses[0].headers["Cache-Control"], "no-store")
         self.assertIn(b'name="confirmation_token"', responses[0].data)
         self.assertIn(b'name="season" value="s11"', responses[0].data)
         for i, value in enumerate(row):
@@ -505,6 +527,16 @@ class WebTests(IsolatedTest):
             else:
                 self.assertIn(f'name="field{i}" value="{value}"'.encode(), responses[0].data)
         self.assertEqual(fake.process_image.call_count, 2)
+
+    def test_failed_ocr_removes_input_and_never_exposes_preview(self):
+        fake = types.ModuleType("main")
+        fake.process_image = Mock(side_effect=RuntimeError("simulated OCR failure"))
+        with patch.dict(sys.modules, {"main": fake}):
+            response = self.client.post("/upload", data={"image_file": (io.BytesIO(PNG), "x.png")})
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse((Path(self.temp.name) / ".battlelog_runtime/ocr-input").exists())
+        self.assertFalse((Path(self.temp.name) / "uploads").exists())
+        self.assertNotIn(b"data:image/png;base64,", response.data)
 
     def test_confirmation_discards_player_names_without_shifting_other_fields(self):
         for include_names in (False, True):
@@ -540,7 +572,7 @@ class WebTests(IsolatedTest):
         folder.mkdir()
         (folder / "x.png").write_bytes(PNG)
         response = self.client.get("/uploads/x.png")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 404)
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         response.close()

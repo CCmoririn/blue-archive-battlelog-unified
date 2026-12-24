@@ -655,6 +655,18 @@ class AdminWebTests(AdminFixture):
                         "", "", "name2", "Win", "ユウカ", "", "", "", "", ""]
             from battlelog_submission import issue_token
             csrf = re.search(r'name="circle_csrf" value="([^"]+)"', upload.get_data(as_text=True))[1]
+            from test_maintenance import PNG
+            processor = Mock(return_value=original)
+            with patch("Blue_Archive_Battlelog_collect_public.main.process_image", processor):
+                confirmation = client.post(base+"/upload", data={"image_file": (io.BytesIO(PNG), "x.png"),
+                          "circle_csrf": csrf, "season": "s12"})
+            self.assertEqual(confirmation.status_code, 200)
+            processor.assert_called_once_with(PNG, season="s12")
+            self.assertIn("data:image/png;base64,", confirmation.get_data(as_text=True))
+            self.assertIn("no-store", confirmation.headers["Cache-Control"])
+            self.assertEqual(client.get(base+"/uploads/x.png").status_code, 404)
+            self.assertFalse((Path(self.temp.name)/"uploads").exists())
+            self.assertFalse((Path(self.temp.name)/".battlelog_runtime/amaneku-images").exists())
             form = dict(circle_csrf=csrf, confirmation_token=issue_token("limited", "s12"), season="s12")
             form.update({f"field{i}": value for i, value in enumerate(original)})
             for _ in range(2):
@@ -812,6 +824,130 @@ class AdminWebTests(AdminFixture):
             response = self.post("/upload/confirm", data)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(insert.call_args.kwargs["season"], "s11")
+
+    def setup_delete_rows(self, limited=False, season="s11"):
+        from battlelog_amaneku import headers
+        from battlelog_storage import SheetStore
+        raw_header, output_header = headers(False), headers(True)
+        def battle(number, date, character):
+            return [date, "", "Win", character, "", "", "", "", "", "", "", "Lose",
+                    "ユウカ", "", "", "", "", "", "", str(number), "7", "2"]
+        first = battle(153, "2026-12-03 02:06:19", "ヒナ")
+        second = battle(154, "2026-12-03 03:06:19", "アル")
+        raw = Sheet("raw", [["戦績"], raw_header, first, second], self.books)
+        output = Sheet("output", [["戦績"], output_header, first, second], self.books)
+        if limited:
+            from battlelog_amaneku import CircleStore
+            self.books["input"].sheets["あまねく_変換前_"+season] = raw
+            self.books["input"].sheets["あまねく_出力結果_"+season] = output
+            target = CircleStore()
+            target.settings_provider = lambda: (season, [{"key": season}])
+        else:
+            self.books["input"].sheets["変換前_"+season] = raw
+            self.books["output"].sheets["出力結果_"+season] = output
+            target = SheetStore("delete-test", season, [{"key": season}], "BATTLELOG_SHEET_ID", "OUTPUT_SHEET_ID",
+                                client_factory=self.store.client_factory)
+        return target, raw, output, first, second
+
+    def test_battle_management_auth_preview_delete_and_no_id_reuse(self):
+        import spreadsheet_manager as manager
+        from battlelog_storage import records_from_values
+        target, raw, output, first, second = self.setup_delete_rows()
+        self.assertEqual(self.get("/admin/battles").status_code, 302)
+        self.login()
+        with patch.object(manager, "_store", target):
+            page = self.get("/admin/battles?season=s11")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("ヒナ", page.get_data(as_text=True))
+            self.assertEqual(self.post("/admin/battles", {"season":"s11", "row_id":"154"}).status_code, 400)
+            form = {"csrf": self.csrf, "season":"s11", "row_id":"154"}
+            before = copy.deepcopy(raw.values), copy.deepcopy(output.values)
+            preview = self.post("/admin/battles", form)
+            self.assertEqual(preview.status_code, 200)
+            self.assertEqual((raw.values, output.values), before)
+            form["fingerprint"] = re.search(r'name="fingerprint" value="([^"]+)"', preview.get_data(as_text=True))[1]
+            target.refresh("s11")
+            target.save("s11", target.load("s11")+[dict(records_from_values([[""], output.values[1], second])[0], source="限定", _cache_only=True)])
+            result = self.post("/admin/battles", form)
+            self.assertEqual(result.status_code, 302)
+            self.assertEqual(raw.values[2], first)
+            self.assertEqual(output.values[2], first)
+            self.assertEqual([v for v in raw.values[3] if v], ["154"])
+            self.assertEqual([v for v in output.values[3] if v], ["154"])
+            self.assertEqual([row["ID"] for row in target.refresh("s11")], ["153"])
+            from battlelog_safety import read_json
+            self.assertEqual([row["ID"] for row in read_json(str(target.path("s11"))+".bak")], ["153"])
+            # The highest ID must not be recycled after deletion.
+            with patch.object(raw, "insert_row", create=True) as insert:
+                self.assertEqual(target.insert(first[:18], "s11"), "155")
+                self.assertEqual(insert.call_args.args[0][19], "155")
+
+    def test_battle_removal_rejects_changed_or_ambiguous_rows_and_recovers_partial(self):
+        from battlelog_delete import remove
+        target, raw, output, first, second = self.setup_delete_rows()
+        initial = remove(target, "s11", "153")
+        output.values[2][3] = "変更後"
+        with self.assertRaises(ValueError):
+            remove(target, "s11", "153", initial.fingerprint)
+        self.assertEqual(raw.values[2], first)
+        output.values[2] = first.copy()
+        output.values.append(first.copy())
+        with self.assertRaises(ValueError):
+            remove(target, "s11", "153")
+        output.values.pop()
+        preview = remove(target, "s11", "153")
+        with patch.object(output, "update", side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                remove(target, "s11", "153", preview.fingerprint)
+        self.assertEqual([x for x in raw.values[2] if x], ["153"])
+        self.assertEqual(output.values[2], first)
+        retry = remove(target, "s11", "153")
+        self.assertEqual(retry.remaining, 1)
+        remove(target, "s11", "153", retry.fingerprint)
+        self.assertEqual([x for x in output.values[2] if x], ["153"])
+        self.assertEqual([row["ID"] for row in target.get("s11")], ["154"])
+        self.assertEqual(raw.values[3], second)
+
+    def test_battle_removal_limited_does_not_touch_general(self):
+        from battlelog_delete import remove
+        target, raw, output, first, second = self.setup_delete_rows(limited=True, season="s12")
+        general = self.books["output"].sheets["出力結果_s11"]
+        before = copy.deepcopy(general.values)
+        with patch("battlelog_amaneku.store", self.store):
+            preview = remove(target, "s12", "153")
+            remove(target, "s12", "153", preview.fingerprint)
+            self.assertEqual([row["ID"] for row in target.get("s12")], ["154"])
+        self.assertEqual(general.values, before)
+        self.assertEqual(output.values[3], second)
+
+    def test_battle_removal_refuses_pending_submission(self):
+        from battlelog_delete import remove
+        from battlelog_submission import issue_token, mark
+        target, raw, output, first, second = self.setup_delete_rows()
+        token = issue_token("general", "s11")
+        mark(token, "inserted", "153")
+        with self.assertRaises(ValueError):
+            remove(target, "s11", "153")
+        self.assertEqual(raw.values[2], first)
+        mark(token, "complete", "153")
+        self.assertEqual(remove(target, "s11", "153").remaining, 2)
+
+    def test_battle_removal_rejects_mirrored_transfer_and_formula(self):
+        from battlelog_delete import remove
+        target, raw, output, first, second = self.setup_delete_rows()
+        self.books["output"].sheets["一般版から転送"] = Sheet("転送", [["戦績"], output.values[1], first], self.books)
+        with self.assertRaises(ValueError):
+            remove(target, "s11", "153")
+        del self.books["output"].sheets["一般版から転送"]
+        old = output.get_all_values
+        def formula(**kwargs):
+            result = old(**kwargs)
+            if kwargs.get("value_render_option") == "FORMULA":
+                result[2][3] = "=FORMULA()"
+            return result
+        with patch.object(output, "get_all_values", side_effect=formula), self.assertRaises(ValueError):
+            remove(target, "s11", "153")
+        self.assertEqual(raw.values[2], first)
 
     def test_repair_names_updates_only_the_matching_slot_and_refreshes_search(self):
         import spreadsheet_manager as manager

@@ -79,12 +79,12 @@ def health():
 
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
-    uploads_dir = str(data_path("uploads"))
-    return send_from_directory(uploads_dir, filename)
+    # Old image URLs are intentionally no longer served.
+    return "", 404
 
 @app.route("/upload", methods=["GET", "POST"])
 def upload():
-    return upload_image(current_season(), season_list(), "general", "main", "uploaded_file")
+    return upload_image(current_season(), season_list(), "general", "main")
 
 @app.route("/upload/confirm", methods=["POST"])
 def upload_confirm():

@@ -46,12 +46,12 @@ def index():
 
 @limited.route('/uploads/<filename>')
 def uploaded_file(filename):
-    uploads_dir = str(data_path(".battlelog_runtime/amaneku-images"))
-    return send_from_directory(uploads_dir, filename)
+    # Old image URLs are intentionally no longer served.
+    return "", 404
 
 @limited.route("/upload", methods=["GET", "POST"])
 def upload():
-    return upload_image(*settings(), "limited", "Blue_Archive_Battlelog_collect_public.main", "limited.uploaded_file")
+    return upload_image(*settings(), "limited", "Blue_Archive_Battlelog_collect_public.main")
 
 @limited.route("/upload/confirm", methods=["POST"])
 def upload_confirm():

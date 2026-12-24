@@ -21,8 +21,6 @@ def load_template():
     arr = np.asarray(bytearray(path.read_bytes()), dtype=np.uint8)
     template = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     template = cv2.resize(template, (80, 80))
-    cv2.imwrite("debug_template_resized.jpg", template)
-    print("Resized template image saved as 'debug_template_resized.jpg'.")
     return template
 
 def match_icon(roi_img, template_img, thresh=0.5):
@@ -44,10 +42,12 @@ def preprocess_image(image_path):
     """
     画像の前処理：グレースケール→二値化→最大輪郭でクロップ→1611×696にリサイズ。
     """
-    print("Attempting to load image from:", image_path)
-    if not os.path.exists(image_path):
-        raise Exception("ファイルが存在しません: " + image_path)
-    img = cv2.imread(image_path)
+    if isinstance(image_path, bytes):
+        img = cv2.imdecode(np.frombuffer(image_path, dtype=np.uint8), cv2.IMREAD_COLOR)
+    else:
+        if not os.path.exists(image_path):
+            raise Exception("ファイルが存在しません: " + image_path)
+        img = cv2.imread(image_path)
     if img is None:
         raise Exception("画像が読み込めませんでした。")
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -124,11 +124,11 @@ def ocr_region(image, region):
     """
     x1,y1,x2,y2 = region
     sub = image[y1:y2, x1:x2]
-    tmp = "temp_region.jpg"
-    cv2.imwrite(tmp, sub)
     from ocr_processing import perform_google_vision_ocr
-    text = perform_google_vision_ocr(tmp)
-    os.remove(tmp)
+    ok, encoded = cv2.imencode(".jpg", sub)
+    if not ok:
+        raise ValueError("OCR image encoding failed")
+    text = perform_google_vision_ocr(encoded.tobytes())
     return clean_text(text)
 
 def process_image(image_path, season=None):
@@ -143,17 +143,15 @@ def process_image(image_path, season=None):
     """
     img = preprocess_image(image_path)
     masked = mask_regions(img.copy())
-    cv2.imwrite("debug_preprocessed.jpg", masked)
-    tmp = "temp_preprocessed.jpg"
-    cv2.imwrite(tmp, masked)
     from ocr_processing import perform_google_vision_ocr
-    full_text = perform_google_vision_ocr(tmp)
-    os.remove(tmp)
+    ok, encoded = cv2.imencode(".jpg", masked)
+    if not ok:
+        raise ValueError("OCR image encoding failed")
+    full_text = perform_google_vision_ocr(encoded.tobytes())
     left_name, left_res, right_name, right_res, _, _ = parse_ocr_text(full_text)
 
     # アイコンROI
     roi = img[115:195, 35:115]
-    cv2.imwrite("debug_icon_roi.jpg", roi)
     template = load_template()
     left_sword = match_icon(roi, template, thresh=0.4)
     print("Left has sword:", left_sword)

@@ -258,6 +258,46 @@ def repair_character_names():
                            plan=plan, error=error), status
 
 
+@admin.route("/battles", methods=["GET", "POST"])
+def battles():
+    import spreadsheet_manager as manager
+    from battlelog_delete import list_battles, remove
+    current, seasons = effective_settings(store.read()["state"])
+    fields = request.form if request.method == "POST" else request.args
+    scope = fields.get("scope", "general")
+    if scope not in ("general", "limited"):
+        abort(400)
+    target = manager._store
+    if scope == "limited":
+        from battlelog_amaneku import circle, settings
+        target = circle
+        current, seasons = settings()
+    selected_season = fields.get("season", current)
+    if request.method == "GET" and selected_season not in {item["key"] for item in seasons}:
+        selected_season = current
+    season = target.season(selected_season)
+    query = fields.get("query", "").strip()[:80]
+    plan, rows, error, status = None, [], None, 200
+    if request.method == "POST":
+        row_id = fields.get("row_id", "")
+        fingerprint = fields.get("fingerprint")
+        try:
+            plan = remove(target, season, row_id, fingerprint)
+            if fingerprint is not None:
+                flash("戦績を削除し、検索データに反映しました。", "success")
+                return redirect(url_for("battlelog_admin.battles", scope=scope, season=season))
+        except ValueError as exc:
+            error, status = str(exc), 400
+        except Exception:
+            log.exception("Battle deletion requires reconciliation")
+            error, status = "処理結果を確認できませんでした。同じIDで削除対象を確認し直してください。", 503
+    if not plan and status == 200:
+        rows = list_battles(target, season, query)
+    return render_template("admin/battles.html", scope=scope, season=season, seasons=seasons,
+                           query=query, rows=rows, plan=plan, row_id=fields.get("row_id", ""),
+                           error=error), status
+
+
 @admin.post("/characters/save")
 def save_character():
     def action():

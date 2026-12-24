@@ -184,8 +184,8 @@ def atomic_json(path, rows):
                 os.unlink(temporary)
 
 
-def save_upload(file, folder_name="uploads"):
-    """Only the storage boundary changes; image bytes reach OCR unchanged."""
+def read_upload(file):
+    """Read validated bytes without creating a persistent upload file."""
     header = file.stream.read(32)
     file.stream.seek(0)
     if header.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -205,16 +205,9 @@ def save_upload(file, folder_name="uploads"):
         extension = ".tiff"
     else:
         raise ValueError("PNG・JPEG・WebP・BMP・TIFF形式の画像を選択してください。")
-    folder = data_path(folder_name)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / (uuid.uuid4().hex + extension)
-    try:
-        with path.open("xb") as stream:
-            file.save(stream)
-    except Exception:
-        path.unlink(missing_ok=True)
-        raise
-    return path
+    mime = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+            ".bmp": "image/bmp", ".tiff": "image/tiff"}[extension]
+    return file.stream.read(), mime
 
 
 def configure_app(app):

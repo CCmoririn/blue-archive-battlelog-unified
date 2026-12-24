@@ -1,0 +1,41 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<div class="page-heading"><h1>戦績管理</h1><p>一般版・あまねく限定版の登録戦績を確認し、対象を指定して削除できます。</p></div>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<section class="card">
+  <form method="get">
+    <label>対象<select name="scope"><option value="general"{% if scope=='general' %} selected{% endif %}>一般版</option><option value="limited"{% if scope=='limited' %} selected{% endif %}>あまねく限定版</option></select></label>
+    <label>シーズン<select name="season">{% for item in seasons %}<option value="{{ item.key }}"{% if item.key == season %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+    <label>戦績ID・日時<input name="query" value="{{ query }}" maxlength="80" placeholder="空欄で直近50件"></label>
+    <button class="primary">検索</button>
+  </form>
+  <hr>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="scope" value="{{ scope }}"><input type="hidden" name="season" value="{{ season }}">
+    <label>戦績IDを直接指定（削除途中の再確認にも使用）<input name="row_id" pattern="[0-9]{1,18}" required value="{{ row_id }}" inputmode="numeric"></label>
+    <button class="secondary">削除対象を確認</button>
+  </form>
+</section>
+{% if plan %}
+<section class="card">
+  <h2>削除対象の確認</h2>
+  <p>{{ '一般版' if scope=='general' else 'あまねく限定版' }}・{{ season }}・ID {{ row_id }}</p>
+  {% if plan.row %}
+  <p>日時：{{ plan.row[0] }}　攻撃：{{ plan.row[2] }}</p>
+  <p>攻撃編成：{{ plan.row[3:9]|join(' / ') }}</p><p>防衛編成：{{ plan.row[12:18]|join(' / ') }}</p>
+  {% else %}<p>戦績内容は削除済みです。検索データへの反映を確認できます。</p>{% endif %}
+  <p class="notice error">戦績の内容を削除します。IDの再利用防止のため、データを含まない管理番号のみ残します。元に戻す機能はありません。</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="scope" value="{{ scope }}"><input type="hidden" name="season" value="{{ season }}">
+    <input type="hidden" name="row_id" value="{{ row_id }}"><input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">
+    <button class="danger">{{ '戦績を削除する' if plan.remaining else '検索データに再反映する' }}</button>
+  </form>
+</section>
+{% elif rows %}
+<section class="card"><h2>検索結果（最大50件）</h2><div class="table-scroll"><table><thead><tr><th>ID・日時</th><th>攻撃編成</th><th>防衛編成</th><th>操作</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.id }}<br>{{ row.date }}</td><td>{{ row.attack|join(' / ') }}<br>{{ row.result }}</td><td>{{ row.defense|join(' / ') }}</td><td><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="scope" value="{{ scope }}"><input type="hidden" name="season" value="{{ season }}"><input type="hidden" name="row_id" value="{{ row.id }}"><button class="secondary">確認</button></form></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% elif not error %}<p class="empty-state">該当する戦績が見つかりません。</p>{% endif %}
+{% endblock %}

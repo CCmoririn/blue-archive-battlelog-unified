@@ -30,6 +30,14 @@ def google_client():
     return client
 
 
+def deleted_ids(rows, head_row=2):
+    if len(rows) < head_row or "ID" not in rows[head_row-1] or "日付" not in rows[head_row-1]:
+        return set()
+    index = rows[head_row-1].index("ID")
+    return {str(row[index]) for row in rows[head_row:] if len(row) > index and row[index]
+            and not any(value for i, value in enumerate(row) if i != index)}
+
+
 def records_from_values(rows, head_row=2):
     if len(rows) < head_row:
         raise RuntimeError("シートの見出し行が見つかりません。")
@@ -39,8 +47,10 @@ def records_from_values(rows, head_row=2):
         base = str(value).strip() or "空欄"
         seen[base] = seen.get(base, 0) + 1
         headers.append(base if seen[base] == 1 else f"{base}_{seen[base]}")
-    return [dict(zip(headers, list(row) + [""] * max(0, len(headers) - len(row))))
-            for row in rows[head_row:] if any(row)]
+    tombstones = deleted_ids(rows, head_row)
+    return [record for row in rows[head_row:] if any(row)
+            for record in [dict(zip(headers, list(row) + [""] * max(0, len(headers) - len(row))))]
+            if not (str(record.get("ID", "")) in tombstones and not record.get("日付"))]
 
 
 def record_signature(row):
@@ -139,7 +149,9 @@ class SheetStore:
             if not output_key:
                 raise RuntimeError(f"{self.output_env} is not configured")
             sheet = client.open_by_key(output_key).worksheet(f"出力結果_{season}")
-            rows = records_from_values(sheet.get_all_values())
+            values = sheet.get_all_values()
+            tombstones = deleted_ids(values)
+            rows = records_from_values(values)
             # Preserve existing label semantics until the live GAS topology is verified.
             for row in rows:
                 row["source"] = "限定"
@@ -163,7 +175,8 @@ class SheetStore:
             previous = self.load(season) or []
             known = {row_key(row) for row in rows}
             for row in previous:
-                if row.get("_cache_only") and row_key(row) not in known:
+                if (row.get("_cache_only") and row_key(row) not in known
+                        and not (row.get("source") == "限定" and str(row.get("ID")) in tombstones)):
                     rows.append(row)
             rows = canonical_rows(rows)
             rows.sort(key=parse_date, reverse=True)
