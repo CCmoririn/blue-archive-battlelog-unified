@@ -2,8 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <script async src="https://pagead2.google.com/pagead/js/adsbygoogle.js?client=ca-pub-7051331824444850"
-     crossorigin="anonymous"></script>
+
   <title>ブルアカ対抗戦DB</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -282,7 +281,6 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   .info-panel {max-width:99vw; padding:12px 2vw 10px 2vw;}
 }
 
-
 .condition-wrap {
   display: grid;
   grid-template-columns: 62px 1fr;
@@ -330,7 +328,6 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   margin-bottom: 6px;
 }
 
-
 @media (max-width: 900px) {
   .defense-row-wrap {
     max-width: 346px;   /* = 49px×6 + gap(6×5=30)で調整 */
@@ -375,7 +372,6 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   background-position: right 3px center;
 }
 }
-
 
 </style>
 
@@ -455,7 +451,6 @@ label[for="seasonSelect"] { font-weight:bold; color:#c4577a; margin-right:7px; }
   <div class="defense-row" id="defenseRow"></div>
   <div class="slot-label-row" id="slotLabelRow"></div>
 </div>
-
 
       <!-- ▲▲▲ 条件セレクトボックス＋キャラ欄 ▲▲▲ -->
 
@@ -935,6 +930,14 @@ async function doSearchFromParams() {
       season: season
     })
   });
+  if (res.status === 401) {
+    location.assign({{ (request.script_root ~ '/login')|tojson }});
+    return;
+  }
+  if (!res.ok) {
+    document.getElementById("searchResults").textContent = "検索できませんでした。時間をおいてもう一度お試しください。";
+    return;
+  }
   const data = await res.json();
   showSearchResults(data.results || []);
 }

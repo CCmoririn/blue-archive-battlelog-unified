@@ -186,6 +186,9 @@ class AdminStore(CharacterManagement, NoticeManagement):
                     mirror = output_book.add_worksheet("変換前_" + key, rows=1000, cols=26)
                     mirror.update("A1", [[formula]], value_input_option="USER_ENTERED")
             state = latest["state"]
+            if state.get("amaneku_password"):
+                from battlelog_amaneku import prepare
+                prepare(self, key)
             if key not in state["prepared"]:
                 state["prepared"].append(key)
             self.commit(revision, "season_prepared", {"season": key}, state)
@@ -216,6 +219,12 @@ class AdminStore(CharacterManagement, NoticeManagement):
                 problems.append("名前補正の辞書が空です。")
         except Exception:
             problems.append("名前補正の辞書を読み取れませんでした。")
+        if self.read()["state"].get("amaneku_password"):
+            from battlelog_amaneku import prepare
+            try:
+                prepare(self, key, create=False)
+            except Exception:
+                problems.append("あまねく限定版のシートを確認してください。")
         return problems
 
     def set_schedule(self, expected, key, local_time, now=None):

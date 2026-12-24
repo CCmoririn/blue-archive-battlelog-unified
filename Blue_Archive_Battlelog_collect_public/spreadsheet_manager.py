@@ -209,8 +209,11 @@ def normalize(s):
 # ========== キャッシュ参照での検索 ==========
 
 def search_battlelog_output_sheet(query, search_side, season=None, only_limited=False, ranges=None, covers=None):
-    cache = get_output_sheet_cache(season)
-    all_records_main = cache or []
+    return search_rows(get_output_sheet_cache(season), query, search_side, only_limited, ranges, covers)
+
+
+def search_rows(rows, query, search_side, only_limited, ranges, covers):
+    all_records_main = rows or []
 
     if only_limited:
         all_records_main = [r for r in all_records_main if r.get("source") == "限定"]

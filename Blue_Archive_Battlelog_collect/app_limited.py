@@ -6,9 +6,7 @@ if os.environ.get("BATTLELOG_SKIP_DOTENV") != "1":
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import unicodedata
-import subprocess
-from flask import Blueprint, request, render_template, jsonify, redirect, url_for, send_from_directory
+from flask import Blueprint, request, render_template, jsonify, send_from_directory
 
 from spreadsheet_manager_limited import (
     update_spreadsheet,
@@ -16,86 +14,50 @@ from spreadsheet_manager_limited import (
     get_special_list_from_sheet,
     search_battlelog_output_sheet,
     get_other_icon,
-    load_other_icon_cache,
     append_battlelog_row_from_api,
     fetch_latest_output_row_as_dict,
     get_latest_loser_teams
 )
-from Blue_Archive_Battlelog_collect.config_limited import CURRENT_SEASON, SEASON_LIST, CACHE_DIR
+from battlelog_amaneku import settings
+from battlelog_admin_store import store
 
-from battlelog_safety import (configure_app, data_path, nonnegative_int,
+from battlelog_safety import (data_path, nonnegative_int,
                               validate_attacks, validate_search, validate_season)
 from battlelog_web import upload_image, confirm_upload
 
 from defense_suggester_limited import suggest_defense_teams, suggest_team_for_template
 
-# ▼▼ ここで限定用ルートprefixを定数で一元管理（configでもOK） ▼▼
-LIMITED_PREFIX = "/asdfg"
-
-print("[限定版app_limited.py] CACHE_DIR =", CACHE_DIR)
-
-# ▼▼ Blueprint定義。Flask本体ではなくlimitedとして登録する ▼▼
 limited = Blueprint(
     "limited", __name__,
-    url_prefix=LIMITED_PREFIX,       # ← ここでprefixを一元管理
-    template_folder="templates",     # 必要に応じて限定用ディレクトリに変更
-    static_folder="static"           # 必要なら限定用static
+    template_folder="templates",
+    static_folder="static"
 )
 
-if not os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
-    print("GOOGLE_APPLICATION_CREDENTIALS not found in environment variables.")
-
-
-def normalize_sp_chars(chars: list, side: str) -> list:
-    if not chars or len(chars) != 6:
-        return chars
-    main = chars[:4]
-    sp = sorted(chars[4:6])
-    return main + sp
-
-def match_team(query, target, side):
-    return normalize_sp_chars(query, side) == normalize_sp_chars(target, side)
-
-# 以降、@app.routeをすべて@limited.routeに修正
 @limited.route("/", methods=["GET"])
 def index():
     loser_teams = get_latest_loser_teams(5)
     return render_template(
         "index.html",
-        SEASON_LIST=SEASON_LIST,
-        CURRENT_SEASON=CURRENT_SEASON,
+        notice_items=store.public_notices("limited"),
+        SEASON_LIST=settings()[1],
+        CURRENT_SEASON=settings()[0],
         loser_teams=loser_teams
     )
 
 @limited.route('/uploads/<filename>')
 def uploaded_file(filename):
-    uploads_dir = str(data_path("uploads"))
+    uploads_dir = str(data_path(".battlelog_runtime/amaneku-images"))
     return send_from_directory(uploads_dir, filename)
 
 @limited.route("/upload", methods=["GET", "POST"])
 def upload():
-    return upload_image(CURRENT_SEASON, SEASON_LIST, "limited", "main_limited", "limited.uploaded_file")
+    return upload_image(*settings(), "limited", "Blue_Archive_Battlelog_collect_public.main", "limited.uploaded_file")
 
 @limited.route("/upload/confirm", methods=["POST"])
 def upload_confirm():
-    return confirm_upload(CURRENT_SEASON, SEASON_LIST, "limited",
+    return confirm_upload(*settings(), "limited",
                           update_spreadsheet, fetch_latest_output_row_as_dict,
                           append_battlelog_row_from_api, "limited.upload_complete")
-
-@limited.route("/api/add_battlelog", methods=["POST"])
-def api_add_battlelog():
-    try:
-        row_dict = request.json
-        if not row_dict:
-            return jsonify({"result": "error", "detail": "No data received"}), 400
-        source = row_dict.get("source", "一般")
-        season = row_dict.get("season", CURRENT_SEASON)
-        append_battlelog_row_from_api(row_dict, season=season, source=source, cache_only=True)
-        print(f"API経由でデータ受信・追加完了: {row_dict}")
-        return jsonify({"result": "ok"})
-    except Exception as e:
-        print(f"API追加エラー: {e}")
-        return jsonify({"result": "error", "detail": str(e)}), 500
 
 @limited.route("/upload/complete", methods=["GET"])
 def upload_complete():
@@ -118,8 +80,8 @@ def search():
         "db.html",
         striker_list=striker_list,
         special_list=special_list,
-        SEASON_LIST=SEASON_LIST,
-        CURRENT_SEASON=CURRENT_SEASON,
+        SEASON_LIST=settings()[1],
+        CURRENT_SEASON=settings()[0],
         request=request,
         loser_teams=loser_teams
     )
@@ -130,7 +92,7 @@ def api_search():
         from datetime import datetime
 
         data = request.get_json(silent=True)
-        season, characters, ranges, covers = validate_search(data, SEASON_LIST, CURRENT_SEASON)
+        season, characters, ranges, covers = validate_search(data, settings()[1], settings()[0])
         side = data["side"]
         only_limited = data.get("only_limited", False)
 
@@ -231,7 +193,7 @@ def defense_suggest():
     message = None
     result = None
     try:
-        season = validate_season(request.form.get("season"), SEASON_LIST, CURRENT_SEASON)
+        season = validate_season(request.form.get("season"), settings()[1], settings()[0])
     except ValueError as error:
         return str(error), 400
     striker_list = get_striker_list_from_sheet()
@@ -268,7 +230,7 @@ def defense_suggest():
         "defense_suggest.html",
         striker_list=striker_list,
         special_list=special_list,
-        SEASON_LIST=SEASON_LIST,
+        SEASON_LIST=settings()[1],
         CURRENT_SEASON=season,
         message=message,
         result=result,
@@ -284,7 +246,7 @@ def api_template_detail():
             raise ValueError("入力内容を確認してください。")
         template_tags = data.get("template_tags")
         attacks = data.get("attacks")
-        season = validate_season(data.get("season"), SEASON_LIST, CURRENT_SEASON)
+        season = validate_season(data.get("season"), settings()[1], settings()[0])
         strict_pos = bool(data.get("strict_pos"))
         if attacks is None or attacks == []:
             attacks = [["", "", "", "", "", ""]]

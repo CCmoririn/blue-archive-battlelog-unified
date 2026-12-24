@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from battlelog_admin_store import Conflict, JST, character_hash, effective_settings, store
 from battlelog_name_repair import repair_names
@@ -160,6 +160,54 @@ def read_failure(error):
     return render_template("admin/error.html", message="管理データを読み取れませんでした。しばらくしてから画面を読み込み直してください。"), 503
 
 
+@admin.route("/amaneku", methods=["GET", "POST"])
+def amaneku():
+    from battlelog_amaneku import circle, prepare, private_prefix
+    from battlelog_safety import file_lock
+
+    if request.method == "POST":
+        def update():
+            with file_lock("sheets"):
+                latest = store.read(force=True)
+                if latest["revision"] != request.form.get("revision"):
+                    raise Conflict("管理画面を読み込み直してください。")
+                state = latest["state"]
+                current, seasons = effective_settings(state)
+                action = request.form.get("action")
+                if action == "refresh":
+                    circle.refresh(current)
+                    return
+                if action == "disable":
+                    state.pop("amaneku_password", None)
+                elif action == "password":
+                    password = request.form.get("password", "")
+                    if not 12 <= len(password) <= 256 or password != request.form.get("repeat") or not password.strip():
+                        raise ValueError("12〜256文字のパスワードを確認用と同じ内容で入力してください。")
+                    if check_password_hash(os.environ["BATTLELOG_ADMIN_PASSWORD_HASH"], password):
+                        raise ValueError("管理画面とは別のパスワードを設定してください。")
+                    if int(current[1:]) < 12:
+                        raise ValueError("シーズン12以降で有効にしてください。")
+                    for key in sorted({s["key"] for s in seasons} | set(state.get("prepared", []))):
+                        if int(key[1:]) >= 12:
+                            prepare(store, key)
+                    state["amaneku_password"] = generate_password_hash(password)
+                else:
+                    raise ValueError("操作を選択してください。")
+                store.commit(latest["revision"], "amaneku_" + action, {}, state)
+        return perform(update, "battlelog_admin.amaneku", "あまねく限定版の設定・戦績を更新しました。")
+
+    data = context()
+    enabled = bool(data["state"].get("amaneku_password"))
+    count = None
+    if enabled:
+        try:
+            count = len(circle.get(data["current"]))
+        except Exception:
+            log.exception("Could not read Amaneku count")
+    return render_template("admin/amaneku.html", enabled=enabled, count=count,
+                           circle_url=private_prefix() + "/", **data)
+
+
 @admin.get("")
 @admin.get("/")
 def home():
@@ -179,18 +227,26 @@ def repair_character_names():
     import spreadsheet_manager as manager
 
     current, seasons = effective_settings(store.read()["state"])
+    scope = (request.form if request.method == "POST" else request.args).get("scope", "general")
+    if scope not in ("general", "limited"):
+        abort(400)
+    target = manager._store
+    if scope == "limited":
+        from battlelog_amaneku import circle, settings
+        target = circle
+        current, seasons = settings()
     season = request.form.get("season", current)
     fields = {key: request.form.get(key, "") for key in ("original", "incorrect", "replacement")}
     plan, error, status = None, None, 200
     if request.method == "POST":
         fingerprint = request.form.get("fingerprint")
         try:
-            plan, refreshed = repair_names(manager._store, store, season, **fields, fingerprint=fingerprint)
+            plan, refreshed = repair_names(target, store, season, **fields, fingerprint=fingerprint)
             if fingerprint is not None:
                 if refreshed:
                     flash(f"{len(plan.changes)}枠を補正し、検索に反映しました。" if plan.changes
                           else "補正済みの内容を検索に反映しました。", "success")
-                    return redirect(url_for("battlelog_admin.repair_character_names"))
+                    return redirect(url_for("battlelog_admin.repair_character_names", scope=scope))
                 error = "シートに保存しました。検索に反映できなかったため、対象を確認し直して再実行してください。"
                 plan, status = None, 503
         except ValueError as exc:
@@ -198,7 +254,7 @@ def repair_character_names():
         except Exception:
             log.exception("Character name correction failed")
             error, status = "処理を完了できませんでした。対象を確認し直してください。", 503
-    return render_template("admin/repair_names.html", fields=fields, season=season, seasons=seasons,
+    return render_template("admin/repair_names.html", fields=fields, season=season, seasons=seasons, scope=scope,
                            plan=plan, error=error), status
 
 

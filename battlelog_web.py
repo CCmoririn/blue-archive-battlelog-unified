@@ -21,7 +21,7 @@ def upload_image(current, seasons, kind, processor_module, image_endpoint):
         return "画像ファイルが選択されていません。", 400
     try:
         season = validate_season(request.form.get("season"), seasons, current)
-        path = save_upload(file)
+        path = save_upload(file, ".battlelog_runtime/amaneku-images") if kind == "limited" else save_upload(file)
     except ValueError as error:
         return str(error), 400
     try:
@@ -52,7 +52,7 @@ def confirm_upload(current, seasons, kind, insert, fetch, append, complete_endpo
         submit(request.form.get("confirmation_token"), kind, season, fields,
                insert=insert, fetch=fetch, append=append,
                ready=(lambda season, row_id: wait_for_input(season, row_id)) if kind == "general" else None,
-               convert=lambda season: run_conversion(season, limited=kind == "limited"))
+               convert=(lambda season: None) if kind == "limited" else (lambda season: run_conversion(season, limited=False)))
         return redirect(url_for(complete_endpoint))
     except ValueError as error:
         return render_template("complete.html", message=str(error)), 400

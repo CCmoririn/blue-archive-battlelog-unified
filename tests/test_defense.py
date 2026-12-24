@@ -160,6 +160,9 @@ class DefensePageTests(unittest.TestCase):
 
     def setUp(self):
         self.st,self.sp,self.rows,_,_ = fixture()
+        settings_patch = patch.object(self.limited, 'settings', return_value=('s12', [{'key':'s12','label':'s12'}]))
+        settings_patch.start()
+        self.addCleanup(settings_patch.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.env = patch.dict(os.environ,{'BATTLELOG_DATA_DIR':self.temp.name,'BATTLELOG_SKIP_DOTENV':'1'})
@@ -178,7 +181,7 @@ class DefensePageTests(unittest.TestCase):
 
     def test_public_and_limited_pages_render_new_results_and_scope_details(self):
         public = self.render_page(self.public,self.public.app,{'season':'s11'})
-        limited = self.render_page(self.limited,self.limited_app,{'season':'s11'})
+        limited = self.render_page(self.limited,self.limited_app,{'season':'s12'})
         for response in (public,limited):
             self.assertEqual(response.status_code,200)
             self.assertIn(b'class="defense-best5-list"',response.data)
@@ -200,7 +203,7 @@ class DefensePageTests(unittest.TestCase):
             with patch.object(module,'get_striker_list_from_sheet',return_value=self.st), \
                  patch.object(module,'get_special_list_from_sheet',return_value=self.sp), \
                  patch.object(module,'suggest_defense_teams',return_value=result):
-                response = app.test_client().post('/defense_suggest',data={'season':'s11'})
+                response = app.test_client().post('/defense_suggest',data={'season':'s12' if module is self.limited else 's11'})
             self.assertEqual(response.status_code,200)
             self.assertNotIn(malicious.encode(),response.data)
             self.assertIn(b'&lt;img',response.data)

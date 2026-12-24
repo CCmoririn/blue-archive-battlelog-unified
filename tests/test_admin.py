@@ -15,7 +15,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "Blue_Archive_Battlelog_collect_public")]
+sys.path[:0] = [str(ROOT), str(ROOT / "Blue_Archive_Battlelog_collect_public"), str(ROOT / "Blue_Archive_Battlelog_collect")]
 os.environ["BATTLELOG_SKIP_DOTENV"] = "1"
 
 from werkzeug.security import generate_password_hash
@@ -60,6 +60,9 @@ class Sheet:
         while len(self.values) < first + len(rows):
             self.values.append([])
         self.values[first:first + len(rows)] = copy.deepcopy(rows)
+
+    def row_values(self, row):
+        return self.values[row - 1]
 
     def col_values(self, column):
         return [r[column - 1] if len(r) >= column else "" for r in self.values]
@@ -601,6 +604,104 @@ class AdminWebTests(AdminFixture):
         self.assertEqual(self.post("/admin/login", {"csrf": csrf, "password": "offline-test-password"}).status_code, 302)
         home = self.get("/admin/")
         self.csrf = re.search(r'name="csrf" value="([^"]+)"', home.get_data(as_text=True))[1]
+
+    def test_amaneku_lifecycle_and_data_boundaries(self):
+        import spreadsheet_manager as general
+        from battlelog_amaneku import circle, combined, private_prefix
+        from battlelog_circle_login import create_circle_app
+        from werkzeug.middleware.dispatcher import DispatcherMiddleware
+        from werkzeug.test import Client
+        from werkzeug.wrappers import Response
+
+        self.login()
+        state = self.store.read()["state"]
+        state["current"] = "s12"
+        state["seasons"].append({"key": "s12", "label": "s12"})
+        self.store.commit(self.revision(), "test", {}, state)
+        with patch.dict(os.environ, BATTLELOG_ADMIN_SESSION_KEY="test-session"), \
+             patch("battlelog_amaneku.store", self.store), patch("battlelog_circle_login.store", self.store):
+            prefix = private_prefix()
+            app = create_circle_app(prefix)
+            client = Client(DispatcherMiddleware(self.app, {prefix: app}), Response)
+            base = "https://localhost" + prefix
+            self.assertEqual(client.get(base + "/").status_code, 404)
+            self.assertIn(prefix, self.get("/admin/amaneku").get_data(as_text=True))
+            password = "amaneku-test-password"
+            def activate(value):
+                return self.post("/admin/amaneku", {"action":"password", "revision":self.revision(),
+                                 "csrf":self.csrf, "password":value, "repeat":value})
+            self.assertEqual(activate(password).status_code, 302)
+            self.assertEqual(client.get(base+"/upload").status_code, 302)
+            for path in ("/static/icons/tate.png", "/uploads/test.png"):
+                response = client.get(base + path)
+                self.assertEqual(response.status_code, 401)
+                self.assertIn("noindex", response.headers["X-Robots-Tag"])
+            self.assertEqual(client.post(base+"/api/search", json={}).status_code, 401)
+            response = client.get(base + "/", follow_redirects=True)
+            self.assertEqual(response.status_code, 200)
+            token = re.search(r'name="circle_csrf" value="([^"]+)"', response.get_data(as_text=True))[1]
+            self.assertEqual(client.post(base+"/login", data={"password":password}).status_code, 400)
+            login = client.post(base+"/login", data={"password":password, "circle_csrf":token})
+            self.assertEqual(login.status_code, 302)
+            self.assertEqual(login.location, prefix + "/")
+            self.assertEqual(app.permanent_session_lifetime, timedelta(days=14))
+            with client.get(base+"/static/icons/tate.png") as icon:
+                self.assertEqual(icon.status_code, 200)
+            upload = client.get(base+"/upload")
+            self.assertIn(prefix+"/upload", upload.get_data(as_text=True))
+            self.assertEqual(client.post(base+"/api/search", json={"side":"attack","season":"s9"}).status_code, 400)
+            self.assertEqual(client.post(base+"/api/add_battlelog",json={}).status_code, 404)
+            original = ["2026-12-02 13:14:15", "name", "Lose", "ユウカ", "", "", "", "ヒビキ",
+                        "", "", "name2", "Win", "ユウカ", "", "", "", "", ""]
+            from battlelog_submission import issue_token
+            csrf = re.search(r'name="circle_csrf" value="([^"]+)"', upload.get_data(as_text=True))[1]
+            form = dict(circle_csrf=csrf, confirmation_token=issue_token("limited", "s12"), season="s12")
+            form.update({f"field{i}": value for i, value in enumerate(original)})
+            for _ in range(2):
+                self.assertEqual(client.post(base + "/upload/confirm", data=form).status_code, 302)
+            self.assertEqual(len(circle.get()), 1)
+            private = circle.refresh()[0]
+            self.assertEqual(private["プレイヤー名"], "")
+            self.assertEqual(private["ASP1"], "ヒビキ")
+            self.assertEqual(private["ID"], "1")
+            self.assertNotIn("あまねく_出力結果_s12", self.books["output"].sheets)
+            general._store.save("s12", [dict(private, D1="一般の戦績", source="限定")])
+            import defense_suggester as public_defense
+            import defense_suggester_limited as private_defense
+            for loader, count, scope in ((public_defense, 1, "general"), (private_defense, 2, "limited")):
+                with patch.object(loader, "get_striker_list_from_sheet", return_value=[]), \
+                     patch.object(loader, "get_special_list_from_sheet", return_value=[]), \
+                     patch.object(loader, "suggest") as model:
+                    loader.suggest_defense_teams(season="s12")
+                    self.assertEqual(len(model.call_args.args[0]), count)
+                    self.assertEqual(model.call_args.kwargs["scope"], scope)
+            self.assertEqual(len(combined()), 2)
+            self.assertEqual(len(combined(only_limited=True)), 1)
+            self.assertEqual([row["D1"] for row in general.get_output_sheet_cache("s12")], ["一般の戦績"])
+            for only, expected in ((False, 2), (True, 1)):
+                response = client.post(base+"/api/search", json={"side":"attack","season":"s12",
+                                       "characters":["ユウカ","","","","",""], "only_limited":only})
+                self.assertEqual(len(response.json["results"]), expected)
+            with patch("Blue_Archive_Battlelog_collect.app_limited.get_striker_list_from_sheet", return_value=[]), \
+                 patch("Blue_Archive_Battlelog_collect.app_limited.get_special_list_from_sheet", return_value=[]), \
+                 patch("Blue_Archive_Battlelog_collect.app_limited.get_latest_loser_teams", return_value=[]):
+                for path in ("/", "/search", "/defense_suggest", "/guide", "/contact.html", "/privacy.html", "/tips"):
+                    self.assertEqual(client.get(base + path).status_code, 200, path)
+            self.assertEqual(self.get("/admin/amaneku").status_code, 200)
+            self.assertIn("あまねく限定版", self.get("/admin/characters/repair?scope=limited").get_data(as_text=True))
+            self.assertEqual(activate("another-test-password").status_code, 302)
+            self.assertEqual(client.get(base+"/upload").status_code, 302)
+            self.assertEqual(self.post("/admin/amaneku", {"action":"disable", "revision":self.revision(),
+                                                          "csrf":self.csrf}).status_code, 302)
+            self.assertEqual(client.get(base+"/login").status_code, 404)
+
+    def test_notice_audience_is_preserved_on_reload(self):
+        for audience in ("limited", "both", "general"):
+            self.store.save_notice(self.revision(), {"date":"2026-12-04", "text":audience,
+                                                    "audience":audience, "published":"1"})
+        fresh = AdminStore(self.store.client_factory)
+        self.assertEqual({n["text"] for n in fresh.public_notices("limited")}, {"limited","both"})
+        self.assertEqual({n["text"] for n in fresh.public_notices()}, {"general","both","以前のお知らせ"})
 
     def test_unauthenticated_access_csrf_and_password_rotation(self):
         self.assertEqual(self.get("/admin/characters").status_code, 302)

@@ -1,10 +1,11 @@
 {% extends 'admin/base.html' %}
 {% block content %}
-<div class="page-heading"><h1>戦績のキャラ名を補正</h1><a href="{{ url_for('battlelog_admin.characters') }}">キャラ管理に戻る</a></div>
+<div class="page-heading"><h1>{{ 'あまねく限定版' if scope=='limited' else '一般版' }}の戦績のキャラ名を補正</h1><a href="{{ url_for('battlelog_admin.characters') }}">キャラ管理に戻る</a></div>
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 <section class="card">
   <p>変換前と現在の出力が入力した名前に一致する枠を探します。正しい名前は先にキャラ管理で登録してください。</p>
   <form method="post">
+    <input type="hidden" name="scope" value="{{ scope }}">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <label>シーズン<select name="season">{% for item in seasons %}<option value="{{ item.key }}"{% if item.key == season %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
     <label>変換前の文字列<input name="original" value="{{ fields.original }}" required maxlength="120"></label>
@@ -25,6 +26,7 @@
   {% endif %}
   {% if plan.changes or plan.corrected %}
   <form method="post">
+    <input type="hidden" name="scope" value="{{ scope }}">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="season" value="{{ season }}">
     <input type="hidden" name="fingerprint" value="{{ plan.fingerprint }}">

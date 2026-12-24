@@ -58,14 +58,18 @@ class NoticeManagement:
             raise RuntimeError("Notice management has not been initialized")
         rows = [dict(zip(NOTICE_HEADERS, row + [""] * len(NOTICE_HEADERS))) for row in values[1:] if any(row)]
         for row in rows:
-            row["published"] = str(row["published"]).upper() in ("TRUE", "1")
+            # Keep the existing seven columns. Old readers treat scoped states as drafts.
+            status = str(row["published"]).upper()
+            row["audience"] = {"LIMITED": "limited", "DRAFT_LIMITED": "limited",
+                               "BOTH": "both", "DRAFT_BOTH": "both"}.get(status, "general")
+            row["published"] = status in ("TRUE", "1", "LIMITED", "BOTH")
             row["order"] = int(row["order"])
         rows.sort(key=lambda row: (row["date"], row["order"]), reverse=True)
         self._notice_cache, self._notice_at = rows, time.monotonic()
         atomic_json(data_path(".battlelog_runtime/notices.json"), rows)
         return copy.deepcopy(rows)
 
-    def public_notices(self):
+    def public_notices(self, audience="general"):
         if not os.environ.get("BATTLELOG_ADMIN_SHEET_ID"):
             return None
         try:
@@ -76,7 +80,7 @@ class NoticeManagement:
                 rows = read_json(data_path(".battlelog_runtime/notices.json"))
             if rows is None:
                 return None  # Existing HTML remains a fallback during setup/outages.
-        return [row for row in rows if row["published"]]
+        return [row for row in rows if row["published"] and row.get("audience", "general") in (audience, "both")]
 
     def publish_due_season_notice(self, now=None):
         """Reserve a durable row before writing so a retry cannot append twice."""
@@ -114,7 +118,7 @@ class NoticeManagement:
                 pending["row"] = len(values) + 1
                 pending["entry"] = {
                     "id": pending["id"], "date": at.astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d"),
-                    "text": f"シーズン{int(pending['season'][1:])}に更新しました。", "published": True,
+                    "text": f"シーズン{int(pending['season'][1:])}に更新しました。", "published": "BOTH" if state.get("amaneku_password") else True,
                     "order": max([int(row[4]) for row in values[1:] if len(row) > 4 and row[4] != ""] or [0]) + 1,
                     "revision": uuid.uuid4().hex, "updated": now.isoformat(),
                 }
@@ -150,6 +154,13 @@ class NoticeManagement:
             after = {"id": identifier or uuid.uuid4().hex, "date": date, "text": text, "published": fields.get("published") == "1",
                      "order": before["order"] if before else max([n["order"] for n in notices] or [0]) + 1,
                      "revision": uuid.uuid4().hex, "updated": datetime.now(timezone.utc).isoformat()}
+            audience = fields.get("audience", (before or {}).get("audience", "general"))
+            if audience not in ("general", "limited", "both"):
+                raise ValueError("掲載先を確認してください。")
+            after["audience"] = audience
+            stored = after.copy()
+            if audience != "general":
+                stored["published"] = ("" if after["published"] else "DRAFT_") + audience.upper()
             revision = self.commit(expected, "notice_pending", {"before": before, "after": after})
             sheet = self.notices_sheet()
             values = sheet.get_all_values()
@@ -157,9 +168,9 @@ class NoticeManagement:
                 positions = [index for index, row in enumerate(values[1:], 2) if row and row[0] == identifier]
                 if len(positions) != 1 or values[positions[0] - 1][5] != before["revision"]:
                     raise Conflict("お知らせが更新されています。内容を確認してください。")
-                sheet.update(f"A{positions[0]}", [[after[k] for k in NOTICE_HEADERS]], value_input_option="RAW")
+                sheet.update(f"A{positions[0]}", [[stored[k] for k in NOTICE_HEADERS]], value_input_option="RAW")
             else:
-                sheet.append_row([after[k] for k in NOTICE_HEADERS], value_input_option="RAW")
+                sheet.append_row([stored[k] for k in NOTICE_HEADERS], value_input_option="RAW")
             self._notice_at = float("-inf")
             self.commit(revision, "notice_saved", {"before": before, "after": after})
             return after

@@ -557,48 +557,19 @@ class WebTests(IsolatedTest):
 
 
 class StartupTests(IsolatedTest):
-    def run_startup(self, limited=False, token=None):
-        code = '''import os
+    def test_public_startup_has_no_google_reads_or_limited_import(self):
+        code = """
 from unittest.mock import patch
 with patch('requests.sessions.Session.request',side_effect=AssertionError('network forbidden')):
     import manage
-    from werkzeug.test import Client
-    from werkzeug.wrappers import Response
-    client=Client(manage.application,Response)
-    assert client.get('/healthz').status_code == 200
-    if os.environ.get('ENABLE_LIMITED_APP') == '1':
-        path=manage.LIMITED_PREFIX + '/upload'
-        assert client.get(path).status_code == 401
-        assert client.get(path,headers={'Authorization':'Bearer test-only-token'}).status_code == 200
-        icon=manage.LIMITED_PREFIX + '/static/icons/tate.png'
-        assert client.get(icon).status_code == 401
-        response=client.get(icon,headers={'Authorization':'Bearer test-only-token'})
-        assert response.status_code == 200 and response.mimetype == 'image/png'
-        response.close()
-    else:
-        assert 'Blue_Archive_Battlelog_collect.app_limited' not in __import__('sys').modules
-    print('startup OK')
-'''
-        env = dict(os.environ, ENABLE_LIMITED_APP="1" if limited else "0")
-        if token:
-            env["LIMITED_ACCESS_TOKEN"] = token
-        else:
-            env.pop("LIMITED_ACCESS_TOKEN", None)
-        return subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=env,
-                              capture_output=True, text=True, timeout=30)
-
-    def test_public_startup_has_no_google_reads_or_limited_import(self):
-        result = self.run_startup()
+    assert manage.general_app.test_client().get('/healthz').status_code == 200
+    assert 'Blue_Archive_Battlelog_collect.app_limited' not in __import__('sys').modules
+"""
+        env = dict(os.environ, BATTLELOG_SKIP_DOTENV="1")
+        env.pop("BATTLELOG_ADMIN_SESSION_KEY", None)
+        result = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=env,
+                                capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_limited_requires_authentication_when_explicitly_enabled(self):
-        result = self.run_startup(limited=True, token="test-only-token")
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_limited_cannot_be_enabled_without_a_token(self):
-        result = self.run_startup(limited=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("requires LIMITED_ACCESS_TOKEN", result.stderr)
 
     def test_gas_cli_imports_have_no_network_side_effects(self):
         import runpy

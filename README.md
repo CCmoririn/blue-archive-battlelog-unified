@@ -9,7 +9,7 @@
 | パス | 役割 |
 | --- | --- |
 | `Blue_Archive_Battlelog_collect_public/` | 一般公開版のFlaskアプリ、画面、静的ファイル |
-| `Blue_Archive_Battlelog_collect/` | 限定版。既定では起動対象外 |
+| `Blue_Archive_Battlelog_collect/` | あまねく限定版。管理画面から公開・停止 |
 | `manage.py` | 一般版の起動と、必要な場合の限定版の接続 |
 | `battlelog_safety.py` | 入力確認、画像の保存、ロック、JSONの安全な書き込み |
 | `battlelog_storage.py` | 一般版・限定版のシートとキャッシュの操作 |

@@ -24,7 +24,7 @@
       margin: 0;
       padding-top: 70px;
     }
-    /* ▼▼▼ 限定ピンク・ヘッダーとさかな山脈限定文字だけ ▼▼▼ */
+    /* ▼▼▼ 限定ピンク・ヘッダーとあまねく限定文字だけ ▼▼▼ */
     .navbar-custom {
       position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
       background: #eb6b92;
@@ -378,7 +378,8 @@ html, body {
       </div>
       <div class="sub-title">ブルーアーカイブ戦術対抗戦の編成・結果データベース</div>
       <div style="text-align:center; margin-top:6px;">
-        <span class="limited-caption">～さかな山脈限定版～</span>
+        <span class="limited-caption">～あまねく限定版～</span>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="circle_csrf" value="{{ session.circle_csrf }}"><button type="submit" style="border:0;background:transparent;color:#943958;text-decoration:underline;cursor:pointer">ログアウト</button></form>
       </div>
     </div>
     <div class="btn-menu-wrap" style="display:grid; grid-template-columns: 1fr 1fr; gap: 34px 36px; max-width: 560px; margin: 38px auto 34px auto;">
@@ -435,8 +436,8 @@ html, body {
           <li>過去の編成や勝敗データをページ内で検索・閲覧できます</li>
         </ul>
         <div style="font-size:0.98em; color:#476998; margin-top:8px;">
-          ※アップロードされたデータは一般公開されます。<br>
-          ※個人情報や広告配信などプライバシーに関する詳細は
+          ※ここで登録した戦績は、あまねく限定版でのみ共有されます。<br>
+          ※戦績や個人情報の取り扱いについては
           <a href="{{ url_for('limited.privacy') }}" style="color:#338eda;text-decoration:underline;">プライバシーポリシー</a>
           をご覧ください。
         </div>
@@ -467,7 +468,7 @@ html, body {
           <li>送信完了後、データがデータベースに反映されます</li>
         </ol>
         <div style="font-size:0.97em; color:#476998;">
-          アップロード内容は自動で整理され、どなたでも検索できるようになります。
+          登録した戦績は限定版の検索と防衛メーカーに反映されます。
         </div>
       </div>
     </div>
@@ -487,11 +488,11 @@ html, body {
     <div class="panel-box">
       <div class="panel-title">よくある質問</div>
       <div class="panel-body">
-        <div class="faq-q">Q. データは誰でも見れますか？</div>
-        <div class="faq-a">A. アップロードされたデータはどなたでも検索・閲覧可能です。</div>
-        <div class="faq-q">Q. サークルやギルド、SNS等で共有してもいい？</div>
-        <div class="faq-a">A. ご自由にご利用ください。多くの方が利用するほどデータベースとしての精度や価値が上がりますので、むしろ大歓迎です。</div>
-        <div class="faq-q">Q. 個人情報の取り扱いや広告配信について知りたい</div>
+        <div class="faq-q">Q. 限定版の戦績は誰が見られますか？</div>
+        <div class="faq-a">A. あまねく限定版にログインしたメンバーだけが閲覧できます。</div>
+        <div class="faq-q">Q. 限定版のURLやパスワードを共有してもいいですか？</div>
+        <div class="faq-a">A. 共有はあまねくのメンバー内に限ってください。</div>
+        <div class="faq-q">Q. 個人情報はどのように扱われますか？</div>
         <div class="faq-a">A. <a href="{{ url_for('limited.privacy') }}" style="color:#338eda;text-decoration:underline;">プライバシーポリシー</a>をご覧ください。</div>
       </div>
     </div>

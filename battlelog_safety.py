@@ -184,7 +184,7 @@ def atomic_json(path, rows):
                 os.unlink(temporary)
 
 
-def save_upload(file):
+def save_upload(file, folder_name="uploads"):
     """Only the storage boundary changes; image bytes reach OCR unchanged."""
     header = file.stream.read(32)
     file.stream.seek(0)
@@ -205,7 +205,7 @@ def save_upload(file):
         extension = ".tiff"
     else:
         raise ValueError("PNG・JPEG・WebP・BMP・TIFF形式の画像を選択してください。")
-    folder = data_path("uploads")
+    folder = data_path(folder_name)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (uuid.uuid4().hex + extension)
     try:

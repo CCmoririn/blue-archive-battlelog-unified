@@ -122,13 +122,14 @@ def repair_names(sheet_store, admin_store, season, original, incorrect, replacem
         character = available[0]
         replacement = character["name"]
         if replacement not in admin_store.sheet(
-            os.environ.get(sheet_store.output_env), "辞書"
+            os.environ.get("OUTPUT_SHEET_ID"), "辞書"
         ).col_values(1):
             raise ValueError("正しいキャラ名が変換辞書にありません。キャラ管理で辞書を更新してください。")
         raw_sheet = sheet_store.sheet(sheet_store.input_env, f"変換前_{season}")
         output_sheet = sheet_store.sheet(sheet_store.output_env, f"出力結果_{season}")
         plan = plan_names(raw_sheet.get_all_values(), output_sheet.get_all_values(),
                           season, original, incorrect, replacement, character["kind"])
+        plan.fingerprint = hashlib.sha256((sheet_store.output_env + plan.fingerprint).encode()).hexdigest()
         if fingerprint is None:
             return plan, False
         if fingerprint != plan.fingerprint:

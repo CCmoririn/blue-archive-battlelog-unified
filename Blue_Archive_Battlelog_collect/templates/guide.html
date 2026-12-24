@@ -3,25 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <title>ご利用ガイド | BlueArchive対抗戦DB</title>
-  <!-- metaやanalytics等はそのまま -->
+
   <meta name="google-site-verification" content="4GMC-Y_YcFE5giRV5RQjmObgAuhmClSSKmrSs333ZFY" />
   <meta name="google-site-verification" content="5jdGgzQ9EcR6LwSRfCz2ONeqcsCQ9Cvhrw0Wylp1DcA" />
   <meta name="robots" content="noindex, nofollow">
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-64P3RM78K2"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-64P3RM78K2');
-  </script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js?client=ca-pub-7051331824444850"
-     crossorigin="anonymous"></script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ブルーアーカイブ（ブルアカ）戦術対抗戦の編成・勝敗データベース。編成ログの検索・アップロードが可能。ユーザー協力型のファンツールです。">
   <meta name="keywords" content="ブルーアーカイブ,ブルアカ,対抗戦,編成,DB,検索,勝敗,データベース,アップロード">
   <!-- OGP -->
-  <link href="/static/style.css" rel="stylesheet">
+  <link href="{{ url_for('limited.static', filename='style.css') }}" rel="stylesheet">
   <style>
     /* サンプル用に最小限の装飾（全体CSS適用済みなら不要） */
     body { background: #f6faff; font-family: "Segoe UI","Meiryo",sans-serif; margin:0; padding:0;}
@@ -51,7 +42,7 @@
     <h3>（1）編成画像の準備</h3>
     <p>ゲーム内で対抗戦の編成画面や対戦履歴のスクリーンショットを撮影してください。画像はPNGまたはJPG形式に対応しています。</p>
     <h3>（2）アップロード方法</h3>
-    <p>画面上部の「アップロード」ボタンから専用ページにアクセスし、撮影した編成画像を選択してアップロードします。アップロード完了後、画像内から自動で編成データが抽出・記録されます。</p>
+    <p>画面上部の「アップロード」ボタンから専用ページにアクセスし、撮影した編成画像を選択してアップロードします。読み取り結果を確認し、必要に応じて修正してから「この内容で確定」を押します。</p>
     <h3>（3）アップロード時の注意点</h3>
     <ul>
       <li>画像が不鮮明な場合やUIが大きく隠れている場合、正しく読み取れないことがあります。</li>
@@ -73,7 +64,7 @@
     <p>編成する生徒を部分的に指定しても検索できます。全枠を埋めなくてもOKです。より詳細に絞り込みたい場合は、すべての枠を指定してください。</p>
     <h3>（4）シーズン別データ切り替え</h3>
     <p>検索ページの「シーズン」プルダウンで、検索したいシーズンを切り替え可能です。<br>
-    ※本サービスが開始された、シーズン9以降のデータに限ります。</p>
+    あまねく限定版ではシーズン12以降の戦績を検索できます。「限定データだけ検索」にチェックすると、限定版の投稿に絞り込めます。</p>
 
     <h2>4. 検索結果の見方と便利機能</h2>
     <h3>（1）検索結果一覧</h3>
@@ -83,7 +74,7 @@
 
     <h2>5. サイト利用上のご注意・Q&amp;A</h2>
     <p><strong>Q1：アップロードした編成データは誰でも見られますか？</strong><br>
-    A：アップロードされた編成データは、どなたでも閲覧・検索可能です。ご利用の際は公開しても問題ない内容のみアップロードしてください。</p>
+    A：限定版で登録した戦績は、あまねく限定版にログインしたメンバーだけが閲覧できます。</p>
     <p><strong>Q2：対応端末・推奨ブラウザは？</strong><br>
     A：PC・スマートフォン両対応。最新のGoogle Chrome、Safari、Edge等のモダンブラウザでのご利用を推奨します。</p>
     <p><strong>Q3：誤認識やバグがあった場合は？</strong><br>

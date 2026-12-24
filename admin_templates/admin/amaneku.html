@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<div class="page-heading"><h1>あまねく限定版</h1><span class="badge">{{ '公開中' if enabled else '停止中' }}</span></div>
+{% macro fields(action) %}
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="revision" value="{{ snapshot.revision }}">
+<input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+<section class="card">
+<h2>メンバー用URL</h2>
+<a href="{{ circle_url }}" rel="noreferrer">https://{{ request.host }}{{ circle_url }}</a>
+<p>限定版に投稿した戦績は、あまねくのメンバーだけが閲覧できます。防衛メーカーは一般版と限定版の両方の戦績を使います。</p>
+</section>
+{% if enabled %}
+<section class="card"><h2>{{ current }} の限定戦績　{{ (count|string ~ '件') if count is not none else '取得できませんでした' }}</h2>
+<form method="post">{{ fields('refresh') }}<button>限定戦績を再読み込み</button></form>
+<p><a href="{{ url_for('battlelog_admin.repair_character_names', scope='limited') }}">限定戦績のキャラ名を補正</a></p></section>
+{% endif %}
+<section class="card"><h2>共通パスワード{{ 'の変更' if enabled else 'の設定' }}</h2>
+<p>パスワードは12文字以上で設定してください。変更すると、全員に再ログインが必要になります。</p>
+<form method="post">{{ fields('password') }}
+<label>新しいパスワード<input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<label>確認用<input type="password" name="repeat" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<button class="primary">{{ 'パスワードを変更' if enabled else 'パスワードを設定して限定版を公開' }}</button>
+</form></section>
+{% if enabled %}<section class="card"><form method="post">{{ fields('disable') }}<button>限定版の公開を停止</button></form></section>{% endif %}
+{% endblock %}

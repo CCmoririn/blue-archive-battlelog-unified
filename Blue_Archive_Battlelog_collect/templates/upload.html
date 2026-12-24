@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ブルーアーカイブ（ブルアカ）戦術対抗戦の編成・勝敗データベース。戦闘ログの画像アップロードツール。限定公開版。">
-  <meta name="keywords" content="ブルーアーカイブ,ブルアカ,対抗戦,編成,DB,アップロード,限定,さかな山脈">
+  <meta name="keywords" content="ブルーアーカイブ,ブルアカ,対抗戦,編成,DB,アップロード,限定,あまねく">
   <title>対抗戦ログアップロード（限定版）</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
@@ -264,6 +264,7 @@
     <div class="main-card">
       <div class="upload-title">対抗戦ログアップロード</div>
       <form id="upload-form" method="post" enctype="multipart/form-data" action="{{ url_for('limited.upload') }}">
+      <input type="hidden" name="circle_csrf" value="{{ session.circle_csrf }}">
         <div class="mb-3">
           <label for="imageInput" class="form-label">画像を選択</label>
           <input class="form-control" type="file" id="imageInput" name="image_file" accept="image/*" required>
@@ -280,7 +281,7 @@
 
     <div class="info-panel">
       このページでは、戦術対抗戦のログ画像をアップロードできます。画像を選択して送信すると、編成や勝敗などの内容が自動で認識されます。認識された内容は、画像のアップロード後に遷移する確認・修正ページにて修正ができます。<br>
-      ※アップロードされた編成などのデータは、データベースに自動で登録され、他のユーザーとも共有されます。
+      ※確認画面で確定した戦績は、あまねく限定版でのみ共有されます。
     </div>
   </main>
 

@@ -516,6 +516,7 @@ body {
 <div class="main-card">
   <div class="title-label main-title-mobile mb-3">おすすめ防衛編成メーカー</div>
   <form method="POST" autocomplete="off" id="suggestForm">
+      <input type="hidden" name="circle_csrf" value="{{ session.circle_csrf }}">
     <div class="input-section-card">
       <div class="mb-3">
         <label>シーズン選択：</label>
@@ -749,8 +750,8 @@ function toggleCollapse() {
   const expanded = content.style.display === 'block';
   content.style.display = expanded ? 'none' : 'block';
   btn.textContent = expanded
-    ? '▼ 以下の機能は「さかな山脈」限定・マスクデータです（タップで展開）'
-    : '▲ 以下の機能は「さかな山脈」限定・マスクデータです（タップで閉じる）';
+    ? '▼ 以下の機能は「あまねく」限定・マスクデータです（タップで展開）'
+    : '▲ 以下の機能は「あまねく」限定・マスクデータです（タップで閉じる）';
 }
 
   // サイドバー動作
